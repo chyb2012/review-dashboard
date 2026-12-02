@@ -320,6 +320,21 @@ td.nm{font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;whi
 .pen-pager button{padding:4px 12px;border:1px solid var(--line);background:var(--paper);border-radius:8px;cursor:pointer;font-size:12px}
 .pen-pager button:disabled{opacity:.4;cursor:default}
 
+/* 阶段 × 板块矩阵 */
+.mx-table td.mx-cell{cursor:pointer}
+.mx-table td.mx-cell:hover{background:var(--brand-soft);color:var(--brand)}
+.mx-table tr.mx-total td{font-weight:700;background:#FAFBFC}
+/* 上市委审议 / 发行动态 */
+.rv-kpis{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 10px}
+.rv-kpi{display:inline-flex;align-items:baseline;gap:6px;background:#F8FAFC;border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+.rv-kpi em{font-style:normal;font-size:11px;color:var(--muted)}
+.rv-kpi b{font-size:15px;font-variant-numeric:tabular-nums}
+.rv-res{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.rv-通过{color:#059669;background:#ECFDF5;border:1px solid #A7F3D0}
+.rv-未通过{color:#DC2626;background:#FEF2F2;border:1px solid #FECACA}
+.rv-暂缓{color:#D97706;background:#FFFBEB;border:1px solid #FDE68A}
+.rv-取消{color:#6B7280;background:#F3F4F6;border:1px solid #E5E7EB}
+
 /* 排行榜与行业分布在中等屏幕保持并排 */
 @media(max-width:1180px){
   .pair-left,.pair-right{grid-column:span 6}

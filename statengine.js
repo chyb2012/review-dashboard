@@ -313,10 +313,39 @@
       };
     }).sort((a, b) => MARKET_ORDER.indexOf(a.market) - MARKET_ORDER.indexOf(b.market)
       || BOARD_SEQ.indexOf(a.board) - BOARD_SEQ.indexOf(b.board));
+    /* 阶段 × 板块矩阵：仅 IPO，按当前审核阶段（不随时间筛选变化） */
+    const MATRIX_STAGES = ['已受理', '已问询', '已回复', '上市委会议', '提交注册',
+      '注册结果', '中止及财报更新', '终止', '已发行'];
+    const matrixBoards = BOARD_ORDER.slice(0, 5);
+    const matrix = {};
+    MATRIX_STAGES.forEach((s) => {
+      matrix[s] = {};
+      matrixBoards.forEach((b) => { matrix[s][b] = 0; });
+    });
+    const matrixNow = addDays(toDate(todayISO()), 1);
+    items.forEach((x) => {
+      if (x.type !== 'IPO') return;
+      let st = stageAt(x.stage || '其他', toDate(x.accept_date), toDate(x.pass_date),
+        toDate(x.register_date), toDate(x.terminate_date), matrixNow,
+        toDate(x.issue_date), toDate(x.list_date), toDate(x.submit_date), x.status_raw);
+      if (!st) st = x.stage || '其他';
+      if (st === '已启动发行' || st === '已上市') st = '已发行';
+      if (!matrix[st]) return;
+      const b = boardLabel(x);
+      if (matrix[st][b] != null) matrix[st][b] += 1;
+    });
+    const stageBoard = {
+      boards: matrixBoards,
+      rows: MATRIX_STAGES.map((s) => ({
+        stage: s, counts: matrix[s],
+        total: matrixBoards.reduce((n, b) => n + matrix[s][b], 0),
+      })),
+    };
     return {
       from: iso(start), to: iso(end), gran,
       effFrom: iso(effStart), effTo: iso(effEnd),
       series, kpi, heat: heatData(rows),
+      stageBoard,
       statusBoard: MARKET_ORDER.filter((m) => boardStats[m])
         .map((m) => ({ market: m, stages: boardStats[m] })),
       passBoardMix: mix(passBoard, BOARD_ORDER),
@@ -386,6 +415,12 @@
       rows = rows.filter((x) => x.type !== 'NEEQ_LISTING'
         && String(x.industry || '').trim() === p.industry);
     }
+    if (p.nowStage) {
+      const want = p.nowStage;
+      rows = rows.filter((x) => x.type === 'IPO' && (want === '已发行'
+        ? ['已发行', '已启动发行', '已上市'].includes(x.stage || '其他')
+        : (x.stage || '其他') === want));
+    }
     const tEnd = addDays(end, 1);
     const fields = {
       accepted: 'accept_date', passed: 'pass_date', submit: 'submit_date',
@@ -394,7 +429,10 @@
     const field = fields[p.basis];
     let out;
     let sortKey;
-    if (field) {
+    if (p.nowStage) {
+      out = rows;
+      sortKey = 'update_date';
+    } else if (field) {
       out = rows.filter((x) => inRange(x[field], start, end));
       sortKey = field;
     } else {
@@ -465,6 +503,8 @@
     }
     const boards = split(p.board);
     if (boards.length) rows = rows.filter((x) => boards.includes(x.board || ''));
+    const regions = split(p.region);
+    if (regions.length) rows = rows.filter((x) => regions.includes(x.region || ''));
     if (p.status) rows = rows.filter((x) => x.status === p.status);
     if (p.q) {
       const ql = p.q.toLowerCase();
@@ -484,6 +524,46 @@
     return rows;
   }
 
+  function reviewResult(x) {
+    const raw = `${x.review_result || ''}|${x.status_raw || ''}`;
+    if (raw.includes('暂缓')) return '暂缓';
+    if (raw.includes('取消')) return '取消';
+    if (raw.includes('未通过') || raw.includes('不通过')) return '未通过';
+    if (raw.includes('通过')) return '通过';
+    if (x.register_date || ['提交注册', '注册结果', '已发行', '已启动发行', '已上市'].includes(x.stage || '')) return '通过';
+    return '其他';
+  }
+
+  function reviewMeetings(items, params) {
+    const p = params || {};
+    const [start, end] = normalizeRange(p.frm, p.to);
+    const rows = select(items, split(p.markets), [], null)
+      .filter((x) => x.type === 'IPO' && inRange(x.meeting_date, start, end));
+    rows.sort((a, b) => ((b.meeting_date || '') > (a.meeting_date || '') ? 1 : -1));
+    const kpi = { total: rows.length, passed: 0, rejected: 0, deferred: 0, cancelled: 0, other: 0 };
+    const map = { 通过: 'passed', 未通过: 'rejected', 暂缓: 'deferred', 取消: 'cancelled', 其他: 'other' };
+    rows.forEach((x) => { kpi[map[reviewResult(x)]] += 1; });
+    return { total: rows.length, kpi, items: rows.slice(0, 300) };
+  }
+
+  function issueDynamics(items, params) {
+    const p = params || {};
+    const [start, end] = normalizeRange(p.frm, p.to);
+    const rows = select(items, split(p.markets), [], null)
+      .filter((x) => x.type === 'IPO' && x.issue_date && inRange(x.issue_date, start, end));
+    rows.sort((a, b) => ((b.issue_date || '') > (a.issue_date || '') ? 1 : -1));
+    const prices = rows.map((x) => Number(x.issue_price)).filter((v) => Number.isFinite(v));
+    const funds = rows.map((x) => Number(x.fund)).filter((v) => Number.isFinite(v) && v > 0);
+    return {
+      total: rows.length,
+      listed: rows.filter((x) => x.list_date).length,
+      avgPrice: prices.length ? prices.reduce((s, v) => s + v, 0) / prices.length : null,
+      fundSum: funds.length ? funds.reduce((s, v) => s + v, 0) : null,
+      fundN: funds.length,
+      items: rows.slice(0, 300),
+    };
+  }
+
   function query(items, params) {
     const p = params || {};
     const rows = filterRows(items, p);
@@ -493,5 +573,6 @@
     return { total, page, pageSize, items: rows.slice((page - 1) * pageSize, page * pageSize) };
   }
 
-  window.StatEngine = { compute, sponsors, query, filterRows, boardProjects, chartProjects, boardLabel, canonSponsor, STAGE_ORDER };
+  window.StatEngine = { compute, sponsors, query, filterRows, boardProjects, chartProjects,
+    reviewMeetings, issueDynamics, boardLabel, canonSponsor, STAGE_ORDER };
 })();

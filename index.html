@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>发行上市审核动态 · 沪深北与股转</title>
-<link rel="stylesheet" href="./styles.css?v=20261201094035">
+<link rel="stylesheet" href="./styles.css?v=20261202093632">
 <script src="./vendor/echarts.min.js"></script>
-<script src="./statengine.js?v=20261201094035"></script>
+<script src="./statengine.js?v=20261202093632"></script>
 </head>
 <body data-static="1">
 <nav class="view-tabs" id="viewTabs">
@@ -119,6 +119,24 @@
 
     <section class="paper col-12">
       <div class="paper-head">
+        <div><span class="eyebrow">STAGE × BOARD</span><h2>审核阶段 × 板块全景（IPO）</h2></div>
+        <span class="hint">当前阶段 · 点击数字查看项目</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table mx-table" id="stageMatrix">
+          <thead><tr>
+            <th>审核阶段</th><th class="num">上交所主板</th><th class="num">上交所科创板</th>
+            <th class="num">深交所主板</th><th class="num">深交所创业板</th><th class="num">北交所</th>
+            <th class="num">合计</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="legend-note">按项目当前审核阶段统计，不受顶部时间筛选影响；仅统计 IPO 项目。</div>
+    </section>
+
+    <section class="paper col-12">
+      <div class="paper-head">
         <div><span class="eyebrow">BOARD × MONTH</span><h2>板块月度热力</h2></div>
         <span class="hint">近 12 个月</span>
       </div>
@@ -167,6 +185,48 @@
       <div class="legend-note">本表使用独立统计区间（不随顶部时间筛选联动）；统计区间内完成过会 / 注册的 IPO 项目；区间开始前已发行的项目不计入。用时为自然日。</div>
     </section>
 
+    <section class="paper col-12" id="reviewPanel">
+      <div class="paper-head">
+        <div><span class="eyebrow">LISTING COMMITTEE</span><h2>上市委审议</h2></div>
+        <div class="chips" id="reviewResultChips">
+          <button class="chip all on" data-rv="">全部</button>
+          <button class="chip" data-rv="通过">通过</button>
+          <button class="chip" data-rv="未通过">未通过</button>
+          <button class="chip" data-rv="暂缓">暂缓</button>
+          <button class="chip" data-rv="取消">取消</button>
+        </div>
+      </div>
+      <div class="rv-kpis" id="reviewKpis"></div>
+      <div class="table-wrap">
+        <table class="data-table" id="reviewTable">
+          <thead><tr>
+            <th>发行人</th><th>市场 / 板块</th><th>审议结果</th><th class="num">上会日期</th>
+            <th>保荐机构</th><th class="num">届次</th><th>审议委员</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="legend-note" id="reviewMeta"></div>
+    </section>
+
+    <section class="paper col-12" id="issuePanel">
+      <div class="paper-head">
+        <div><span class="eyebrow">ISSUANCE</span><h2>新股发行动态</h2></div>
+        <span class="hint">选定期间 · 按发行日期</span>
+      </div>
+      <div class="rv-kpis" id="issueKpis"></div>
+      <div class="table-wrap">
+        <table class="data-table" id="issueTable">
+          <thead><tr>
+            <th>发行人</th><th>市场 / 板块</th><th class="num">发行价</th><th class="num">预计募资</th>
+            <th class="num">发行日期</th><th class="num">上市日期</th><th>保荐机构</th><th>状态</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="legend-note" id="issueMeta"></div>
+    </section>
+
     <section class="paper col-12" id="penaltyPanel">
       <div class="paper-head">
         <div><span class="eyebrow">ENFORCEMENT</span><h2>行政处罚与监管措施</h2></div>
@@ -211,6 +271,7 @@
         <div class="ms" id="msBoard"></div>
         <div class="ms" id="msType"></div>
         <div class="ms" id="msStage"></div>
+        <div class="ms" id="msRegion"></div>
         <input id="tblSponsor" class="tf-input" list="sponsorList" placeholder="保荐 / 主办机构">
         <input type="date" id="tblFrom" class="tf-date">
         <span class="tf-sep">—</span>
@@ -220,7 +281,7 @@
       <div class="table-wrap">
         <table id="projectTable">
           <thead><tr>
-            <th>发行人</th><th>市场 / 板块</th><th>类型</th><th>审核阶段</th>
+            <th>发行人</th><th>市场 / 板块</th><th>注册地</th><th>类型</th><th class="num">募资(亿)</th><th>审核阶段</th>
             <th>保荐机构</th><th>受理</th><th>问询</th><th>回复</th>
             <th>上市委会议</th><th>提交注册</th><th>注册</th><th>更新</th>
           </tr></thead>
@@ -273,6 +334,6 @@
 <section class="bond-view hidden" id="bondView">
   <iframe id="bondFrame" title="债券审核动态看板" data-src="./bond.html"></iframe>
 </section>
-<script src="./app.js?v=20261201094035"></script>
+<script src="./app.js?v=20261202093632"></script>
 </body>
 </html>

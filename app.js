@@ -34,9 +34,9 @@
   let lastStats = null;
   let effRange = '1m';
   let effMarkets = [];
-  const state = { gran: 'month', range: '1y', markets: [], types: [], sponsor: '', flow: 'all' };
+  const state = { gran: 'month', range: '1y', markets: [], types: [], sponsor: '', flow: 'all', reviewResult: '' };
   const tbl = {
-    frm: '', to: '', q: '', markets: [], boards: [], types: [], stages: [],
+    frm: '', to: '', q: '', markets: [], boards: [], types: [], stages: [], region: [],
     sponsor: '', page: 1, pageSize: 20, total: 0,
   };
   const charts = {};
@@ -72,6 +72,8 @@
     if (path === '/api/projects') return StatEngine.query(STATIC.items, p);
     if (path === '/api/board-projects') return StatEngine.boardProjects(STATIC.items, p);
     if (path === '/api/chart-projects') return StatEngine.chartProjects(STATIC.items, p);
+    if (path === '/api/review-meetings') return StatEngine.reviewMeetings(STATIC.items, p);
+    if (path === '/api/issue-dynamics') return StatEngine.issueDynamics(STATIC.items, p);
     const prof = path.match(/^\/api\/projects\/(.+)\/profile$/);
     if (prof) {
       const id = decodeURIComponent(prof[1]);
@@ -177,6 +179,7 @@
     return {
       frm: tbl.frm, to: tbl.to, markets: tbl.markets.join(','), types: tbl.types.join(','),
       board: tbl.boards.join(','), stage: tbl.stages.join(','), sponsor: tbl.sponsor, q: tbl.q,
+      region: tbl.region.join(','),
     };
   }
 
@@ -289,7 +292,8 @@
       : m.types.map((x) => ({ v: x.label, t: x.label }));
     initMulti('types', '#msType', '全部类型', typeOpts);
     initMulti('stages', '#msStage', '全部阶段', stages.map((x) => ({ v: x.key, t: x.label })));
-    ['markets', 'boards', 'types', 'stages'].forEach((k) => {
+    initMulti('region', '#msRegion', '全部注册地', (m.regions || []).map((r) => ({ v: r, t: r })));
+    ['markets', 'boards', 'types', 'stages', 'region'].forEach((k) => {
       prevSel(k).forEach((v) => MS[k].set.add(v));
       renderMulti(k);
     });
@@ -327,6 +331,9 @@
       renderEfficiency(stats);
       renderSponsorBoard();
       renderIndustryBoard(stats);
+      renderStageMatrix(stats);
+      loadReviewMeetings();
+      loadIssueDynamics();
       state.total = passedTotal.total;
     } catch (e) { toast(e.message); }
   }
@@ -631,6 +638,96 @@
       </div>`).join('');
   }
 
+  /* ---------- stage × board matrix ---------- */
+  const MATRIX_STAGE_LABEL = { 注册结果: '注册生效', 已发行: '已发行 / 上市' };
+
+  function renderStageMatrix(s) {
+    const tbody = $('#stageMatrix tbody');
+    if (!tbody) return;
+    const d = s.stageBoard || { boards: [], rows: [] };
+    const boards = d.boards || [];
+    const totals = boards.map((b) => d.rows.reduce((n, r) => n + (r.counts[b] || 0), 0));
+    const grand = totals.reduce((a, b) => a + b, 0);
+    tbody.innerHTML = d.rows.map((r) => `<tr>
+        <td>${esc(MATRIX_STAGE_LABEL[r.stage] || r.stage)}</td>
+        ${boards.map((b) => `<td class="num mx-cell" data-stage="${esc(r.stage)}" data-board="${esc(b)}"
+          title="点击查看项目">${r.counts[b] ? num(r.counts[b]) : '—'}</td>`).join('')}
+        <td class="num"><b>${num(r.total)}</b></td>
+      </tr>`).join('') + `<tr class="mx-total"><td>合计</td>
+        ${totals.map((v) => `<td class="num">${num(v)}</td>`).join('')}
+        <td class="num">${num(grand)}</td></tr>`;
+  }
+
+  /* ---------- listing committee ---------- */
+  function reviewResultOf(p) {
+    const raw = `${p.review_result || ''}|${p.status_raw || ''}`;
+    if (raw.includes('暂缓')) return '暂缓';
+    if (raw.includes('取消')) return '取消';
+    if (raw.includes('未通过') || raw.includes('不通过')) return '未通过';
+    if (raw.includes('通过')) return '通过';
+    if (p.register_date || ['提交注册', '注册结果', '已发行', '已启动发行', '已上市'].includes(p.stage || '')) return '通过';
+    return '其他';
+  }
+
+  let reviewItems = [];
+
+  async function loadReviewMeetings() {
+    if (!$('#reviewTable')) return;
+    try {
+      const d = await api('/api/review-meetings', filters());
+      reviewItems = d.items || [];
+      const k = d.kpi || {};
+      const rate = k.total ? `${(k.passed / k.total * 100).toFixed(1)}%` : '—';
+      $('#reviewKpis').innerHTML = [
+        ['上会家数', k.total], ['审议通过', k.passed], ['未通过', k.rejected],
+        ['暂缓', k.deferred], ['取消', k.cancelled], ['通过率', rate],
+      ].map(([t, v]) => `<span class="rv-kpi"><em>${t}</em><b>${typeof v === 'number' ? num(v) : v}</b></span>`).join('');
+      renderReviewTable();
+    } catch (e) { /* 忽略局部失败 */ }
+  }
+
+  function renderReviewTable() {
+    const box = $('#reviewTable tbody');
+    if (!box) return;
+    const rows = reviewItems.filter((p) => !state.reviewResult || reviewResultOf(p) === state.reviewResult);
+    $('#reviewMeta').textContent = `共 ${num(rows.length)} 家 · 点击行查看项目`;
+    box.innerHTML = rows.length ? rows.map((p) => `<tr data-id="${esc(p.id)}">
+        <td class="nm" title="${esc(fullName(p))}">${esc(fullName(p))}</td>
+        <td class="n">${esc(label('market', p.market))} · ${esc(p.board || '—')}</td>
+        <td><span class="rv-res rv-${esc(reviewResultOf(p))}">${esc(reviewResultOf(p))}</span></td>
+        <td class="n">${esc(p.meeting_date || '—')}</td>
+        <td class="n">${esc(p.sponsor_short || '—')}</td>
+        <td class="n">${esc(p.meeting_no || '—')}</td>
+        <td class="n" title="${esc(p.committee || '')}">${esc(p.committee || '—')}</td>
+      </tr>`).join('') : '<tr><td colspan="7" class="empty">当前期间没有上市委审议记录</td></tr>';
+  }
+
+  /* ---------- issuance ---------- */
+  async function loadIssueDynamics() {
+    if (!$('#issueTable')) return;
+    try {
+      const d = await api('/api/issue-dynamics', filters());
+      const avg = d.avgPrice == null ? '—' : `${Number(d.avgPrice).toFixed(2)} 元`;
+      const fund = d.fundSum == null ? '—' : `${num(Math.round(d.fundSum / 10000))} 亿元`;
+      $('#issueKpis').innerHTML = [
+        ['期间发行', num(d.total)], ['已上市', num(d.listed)],
+        ['平均发行价', avg], ['预计募资合计', fund],
+      ].map(([t, v]) => `<span class="rv-kpi"><em>${t}</em><b>${v}</b></span>`).join('');
+      const rows = d.items || [];
+      $('#issueMeta').textContent = `共 ${num(d.total)} 家 · 募资口径为招股预计募资${d.fundN ? `（${num(d.fundN)} 家有数据）` : ''}`;
+      $('#issueTable tbody').innerHTML = rows.length ? rows.map((p) => `<tr data-id="${esc(p.id)}">
+          <td class="nm" title="${esc(fullName(p))}">${esc(fullName(p))}</td>
+          <td class="n">${esc(label('market', p.market))} · ${esc(p.board || '—')}</td>
+          <td class="num">${p.issue_price != null ? `${p.issue_price} 元` : '—'}</td>
+          <td class="num">${p.fund ? `${(p.fund / 10000).toFixed(2)} 亿` : '—'}</td>
+          <td class="n">${esc(p.issue_date || '—')}</td>
+          <td class="n">${esc(p.list_date || '—')}</td>
+          <td class="n">${esc(p.sponsor_short || '—')}</td>
+          <td>${p.list_date ? '已上市' : '发行中'}</td>
+        </tr>`).join('') : '<tr><td colspan="8" class="empty">当前期间没有发行记录</td></tr>';
+    } catch (e) { /* 忽略局部失败 */ }
+  }
+
   /* ---------- table ---------- */
   let tableSeq = 0;
   async function loadTable() {
@@ -643,7 +740,9 @@
         <tr data-id="${esc(p.id)}">
           <td class="nm" title="${esc(fullName(p))}">${esc(fullName(p) || '—')}${p.pass_date_estimated && p.status === 'PASSED' ? ' <span style="color:#B07A2A">*</span>' : ''}</td>
           <td class="n">${esc(label('market', p.market))} · ${esc(p.board || '—')}</td>
+          <td class="n">${esc(p.region || '—')}</td>
           <td title="${esc(p.ref_type || label('type', p.type))}">${esc(p.ref_type || label('type', p.type))}</td>
+          <td class="num">${p.fund ? (p.fund / 10000).toFixed(2) : '—'}</td>
           <td>${stagePill(p.stage, p.status_raw)}</td>
           <td class="n">${esc(p.sponsor_short || '—')}</td>
           <td class="n">${esc(p.accept_date || '—')}</td>
@@ -653,7 +752,7 @@
           <td class="n">${esc(p.submit_date || '—')}</td>
           <td class="n">${esc(p.register_date || '—')}</td>
           <td class="n">${esc(p.update_date || '—')}</td>
-        </tr>`).join('') : `<tr><td colspan="12" class="empty">当前条件下没有项目</td></tr>`;
+        </tr>`).join('') : `<tr><td colspan="14" class="empty">当前条件下没有项目</td></tr>`;
       $('#tableMeta').textContent = `共 ${num(d.total)} 项 · 按更新日期倒序`;
       const pages = Math.max(1, Math.ceil(d.total / tbl.pageSize));
       $('#pageInfo').textContent = `第 ${d.page} / ${pages} 页`;
@@ -747,6 +846,7 @@
     const params = { ...f, basis: opts.basis, board: opts.board || '', stage: opts.stage || '', frm, to };
     if (opts.sponsor) params.sponsor = opts.sponsor;
     if (opts.industry) params.industry = opts.industry;
+    if (opts.nowStage) params.nowStage = opts.nowStage;
     if (opts.markets != null) params.markets = opts.markets;
     if (opts.types != null) params.types = opts.types;
     $('#boardTitle').textContent = opts.title;
@@ -902,13 +1002,15 @@
 
   function exportCsvStatic(p) {
     const rows = StatEngine.filterRows(STATIC.items, { ...p, page: 1, pageSize: 5000 });
-    const head = ['发行人', '市场', '板块', '类型', '审核状态', '状态阶段', '保荐机构', '受理日期',
+    const head = ['发行人', '市场', '板块', '注册地', '类型', '募资(亿元)', '审核状态', '状态阶段',
+      '保荐机构', '律师事务所', '会计师事务所', '所属行业', '受理日期',
       '问询日期', '回复日期', '上会日期', '提交注册', '过会日期', '注册日期',
       '发行日期', '发行价', '上市日期', '终止日期', '更新日期'];
     const lines = [head.join(',')];
     rows.forEach((x) => {
-      lines.push([fullName(x), label('market', x.market), x.board, label('type', x.type),
-        label('status', x.status), x.stage || '', x.sponsor_short, x.accept_date, x.inquiry_date,
+      lines.push([fullName(x), label('market', x.market), x.board, x.region, label('type', x.type),
+        x.fund ? (x.fund / 10000).toFixed(2) : '', label('status', x.status), x.stage || '',
+        x.sponsor_short, x.law_firm, x.account_firm, x.industry, x.accept_date, x.inquiry_date,
         x.reply_date, x.meeting_date, x.submit_date, x.pass_date, x.register_date,
         x.issue_date, x.issue_price, x.list_date,
         x.terminate_date, x.update_date].map(csvCell).join(','));
@@ -1070,7 +1172,7 @@
     });
     $('#tblReset').addEventListener('click', () => {
       Object.assign(tbl, { frm: '', to: '', q: '', sponsor: '', page: 1 });
-      tbl.markets = []; tbl.boards = []; tbl.types = []; tbl.stages = [];
+      tbl.markets = []; tbl.boards = []; tbl.types = []; tbl.stages = []; tbl.region = [];
       ['#tblQ', '#tblSponsor', '#tblFrom', '#tblTo'].forEach((s) => { $(s).value = ''; });
       Object.keys(MS).forEach((k) => { MS[k].set.clear(); MS[k].keyword = ''; renderMulti(k); });
       loadTable();
@@ -1092,6 +1194,26 @@
       const ind = row.dataset.industry;
       openProjectsModal({ title: `${ind} · 过会项目`, basis: 'passed', industry: ind })
         .catch((x) => toast(x.message));
+    });
+    $('#stageMatrix').addEventListener('click', (e) => {
+      const td = e.target.closest('td.mx-cell'); if (!td) return;
+      const stage = td.dataset.stage;
+      openProjectsModal({ title: `${td.dataset.board} · ${stage}`, basis: 'now', stage, nowStage: stage, board: td.dataset.board })
+        .catch((x) => toast(x.message));
+    });
+    $('#reviewTable').addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      if (tr) openDetail(tr.dataset.id).catch((x) => toast(x.message));
+    });
+    $('#issueTable').addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      if (tr) openDetail(tr.dataset.id).catch((x) => toast(x.message));
+    });
+    $('#reviewResultChips').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-rv]'); if (!b) return;
+      state.reviewResult = b.dataset.rv;
+      $('#reviewResultChips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      renderReviewTable();
     });
     ['#statusChart', '#boardMix'].forEach((sel) => {
       const box = $(sel);

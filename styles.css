@@ -348,6 +348,13 @@ td.nm{font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;whi
 .evn-k{color:var(--muted)}
 .evn a{color:#5B4BE0;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evn em{color:#9CA3AF;font-style:normal;font-size:11px}
+/* 近期动态 */
+.change-wrap{max-height:320px}
+.chg{display:inline-block;margin:1px 6px 1px 0;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE}
+.chg-终止{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+.chg-过会{background:#ECFDF5;color:#047857;border-color:#A7F3D0}
+.chg-注册{background:#FFFBEB;color:#B45309;border-color:#FDE68A}
+.chg-发行{background:#F0FDFA;color:#0F766E;border-color:#99F6E4}
 
 /* 指标口径提示 */
 .q{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid #CBD5E1;color:#94A3B8;font-size:9px;font-weight:700;margin-left:4px;cursor:help;vertical-align:middle;line-height:1}

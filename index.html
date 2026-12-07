@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>发行上市审核动态 · 沪深北与股转</title>
-<link rel="stylesheet" href="./styles.css?v=20261207131142">
+<link rel="stylesheet" href="./styles.css?v=20261207132630">
 <script src="./vendor/echarts.min.js"></script>
-<script src="./statengine.js?v=20261207131142"></script>
+<script src="./statengine.js?v=20261207132630"></script>
 </head>
 <body data-static="1">
 <nav class="view-tabs" id="viewTabs">
@@ -100,6 +100,27 @@
       </div>
     </section>
 
+    <section class="paper col-12" id="changesPanel">
+      <div class="paper-head">
+        <div><span class="eyebrow">RECENT CHANGES</span><h2>近期动态</h2></div>
+        <div class="chips" id="changeRangeChips">
+          <button class="chip" data-d="7">近7天</button>
+          <button class="chip on" data-d="14">近14天</button>
+          <button class="chip" data-d="30">近30天</button>
+        </div>
+      </div>
+      <div class="rv-kpis" id="changeKpis"></div>
+      <div class="table-wrap change-wrap">
+        <table class="data-table" id="changeTable">
+          <thead><tr>
+            <th class="num">日期</th><th>发行人</th><th>市场 / 板块</th><th>类型</th><th>变动</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="legend-note">按受理、过会、提交注册、注册、终止、发行日期汇总；同一项目同日多项变动合并展示；点击行查看详情。</div>
+    </section>
+
     <section class="paper col-6 pair-left">
       <div class="paper-head">
         <div><span class="eyebrow">PASSED SPONSORS</span><h2>保荐机构过会项目排行榜</h2></div>
@@ -171,18 +192,18 @@
           <thead>
             <tr>
               <th rowspan="2">交易所</th><th rowspan="2">板块</th>
-              <th colspan="3" class="num">期间完成过会（受理 → 过会）</th>
-              <th colspan="3" class="num">期间完成注册（过会 → 注册）</th>
+              <th colspan="5" class="num">期间完成过会（受理 → 过会）</th>
+              <th colspan="5" class="num">期间完成注册（过会 → 注册）</th>
             </tr>
             <tr>
-              <th class="num">过会家数</th><th class="num">平均天数</th><th class="num">中位天数</th>
-              <th class="num">注册家数</th><th class="num">平均天数</th><th class="num">中位天数</th>
+              <th class="num">过会家数</th><th class="num">P25</th><th class="num">中位</th><th class="num">P75</th><th class="num">平均</th>
+              <th class="num">注册家数</th><th class="num">P25</th><th class="num">中位</th><th class="num">P75</th><th class="num">平均</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
       </div>
-      <div class="legend-note">本表使用独立统计区间（不随顶部时间筛选联动）；统计区间内完成过会 / 注册的 IPO 项目；区间开始前已发行的项目不计入。用时为自然日。</div>
+      <div class="legend-note">本表使用独立统计区间（不随顶部时间筛选联动）；P25 / 中位 / P75 为分位数；用时为自然日，未扣除中止期间；区间开始前已发行的项目不计入。</div>
     </section>
 
     <section class="paper col-12" id="reviewPanel">
@@ -334,6 +355,6 @@
 <section class="bond-view hidden" id="bondView">
   <iframe id="bondFrame" title="债券审核动态看板" data-src="./bond.html"></iframe>
 </section>
-<script src="./app.js?v=20261207131142"></script>
+<script src="./app.js?v=20261207132630"></script>
 </body>
 </html>

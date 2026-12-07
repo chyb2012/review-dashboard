@@ -285,6 +285,14 @@
       const m = Math.floor(s.length / 2);
       return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
     };
+    const pctOf = (v, q) => {
+      if (!v.length) return null;
+      const s = [...v].sort((a, b) => a - b);
+      const k = (s.length - 1) * q;
+      const f = Math.floor(k);
+      const c = Math.min(f + 1, s.length - 1);
+      return s[f] + (s[c] - s[f]) * (k - f);
+    };
     const effStart = p.effFrm ? (toDate(p.effFrm) || start) : start;
     const effEnd = p.effTo ? (toDate(p.effTo) || end) : end;
     const effBase = select(items, split(p.effMarkets), [], p.sponsor).filter((x) => x.type === 'IPO');
@@ -310,7 +318,9 @@
       return {
         market: g.market, board: g.board,
         passN: g.passN, passAvg: avgOf(g.passDays), passMed: medOf(g.passDays),
+        passP25: pctOf(g.passDays, 0.25), passP75: pctOf(g.passDays, 0.75),
         regN: g.regN, regAvg: avgOf(g.regDays), regMed: medOf(g.regDays),
+        regP25: pctOf(g.regDays, 0.25), regP75: pctOf(g.regDays, 0.75),
       };
     }).sort((a, b) => MARKET_ORDER.indexOf(a.market) - MARKET_ORDER.indexOf(b.market)
       || BOARD_SEQ.indexOf(a.board) - BOARD_SEQ.indexOf(b.board));
@@ -571,6 +581,39 @@
     };
   }
 
+  function recentChanges(items, params) {
+    const p = params || {};
+    const days = Math.max(1, Math.min(90, Number(p.days || 14)));
+    const end = toDate(todayISO());
+    const start = addDays(end, -(days - 1));
+    const defs = [
+      ['accept_date', '受理'], ['pass_date', '过会'], ['submit_date', '提交注册'],
+      ['register_date', '注册'], ['terminate_date', '终止'], ['issue_date', '发行'],
+    ];
+    const merged = {};
+    select(items, split(p.markets), [], null).forEach((x) => {
+      defs.forEach(([field, kind]) => {
+        const d = toDate(x[field]);
+        if (!d || d < start || d > end) return;
+        const key = `${x.id}|${x[field]}`;
+        const hit = merged[key];
+        if (hit) {
+          if (!hit.kinds.includes(kind)) hit.kinds.push(kind);
+        } else {
+          merged[key] = {
+            id: x.id, name: x.name, short_name: x.short_name, market: x.market,
+            board: x.board, type: x.type, stage: x.stage, date: x[field], kinds: [kind],
+          };
+        }
+      });
+    });
+    const rows = Object.values(merged)
+      .sort((a, b) => ((b.date || '') > (a.date || '') ? 1 : -1));
+    const counts = {};
+    rows.forEach((x) => x.kinds.forEach((k) => { counts[k] = (counts[k] || 0) + 1; }));
+    return { days, total: rows.length, counts, items: rows.slice(0, 300) };
+  }
+
   function query(items, params) {
     const p = params || {};
     const rows = filterRows(items, p);
@@ -581,5 +624,5 @@
   }
 
   window.StatEngine = { compute, sponsors, query, filterRows, boardProjects, chartProjects,
-    reviewMeetings, issueDynamics, boardLabel, canonSponsor, STAGE_ORDER };
+    reviewMeetings, issueDynamics, recentChanges, boardLabel, canonSponsor, STAGE_ORDER };
 })();

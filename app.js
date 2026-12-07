@@ -34,7 +34,7 @@
   let lastStats = null;
   let effRange = '1m';
   let effMarkets = [];
-  const state = { gran: 'month', range: '1y', markets: [], types: [], sponsor: '', flow: 'all', reviewResult: '' };
+  const state = { gran: 'month', range: '1y', markets: [], types: [], sponsor: '', flow: 'all', reviewResult: '', changeDays: 14 };
   const tbl = {
     frm: '', to: '', q: '', markets: [], boards: [], types: [], stages: [], region: [],
     sponsor: '', page: 1, pageSize: 20, total: 0,
@@ -58,6 +58,7 @@
     '新股发行动态': '区间内启动发行的 IPO；募资为招股说明书预计募集资金，不是实际募资额。',
     '行政处罚与监管措施': '证监会及派出机构、沪深北交易所、股转系统公开的行政处罚、监管措施与纪律处分。',
     '项目明细': '全类型项目，按更新日期倒序；空白日期表示尚未披露；点击行查看详情与证据链。',
+    '近期动态': '按受理、过会、提交注册、注册、终止、发行日期汇总最近 N 天的关键节点变动；同一项目同日多项变动合并；数据来自交易所审核项目页与 iFinD 补充。',
   };
 
   function injectH2Tips() {
@@ -127,6 +128,7 @@
     if (path === '/api/chart-projects') return StatEngine.chartProjects(STATIC.items, p);
     if (path === '/api/review-meetings') return StatEngine.reviewMeetings(STATIC.items, p);
     if (path === '/api/issue-dynamics') return StatEngine.issueDynamics(STATIC.items, p);
+    if (path === '/api/changes') return StatEngine.recentChanges(STATIC.items, p);
     const prof = path.match(/^\/api\/projects\/(.+)\/profile$/);
     if (prof) {
       const id = decodeURIComponent(prof[1]);
@@ -387,6 +389,7 @@
       renderStageMatrix(stats);
       loadReviewMeetings();
       loadIssueDynamics();
+      loadChanges();
       state.total = passedTotal.total;
     } catch (e) { toast(e.message); }
   }
@@ -471,9 +474,9 @@
     tbody.innerHTML = rows.length ? rows.map((x) => `<tr>
         <td>${esc(label('market', x.market))}</td>
         <td>${esc(x.board || '—')}</td>
-        ${cell(x, x.passN, 'passed', num(x.passN))}<td class="num">${f(x.passAvg)}</td><td class="num">${f(x.passMed)}</td>
-        ${cell(x, x.regN, 'registered', num(x.regN))}<td class="num">${f(x.regAvg)}</td><td class="num">${f(x.regMed)}</td>
-      </tr>`).join('') : '<tr><td colspan="8" class="empty">该期间无完成过会或注册的 IPO 项目</td></tr>';
+        ${cell(x, x.passN, 'passed', num(x.passN))}<td class="num">${f(x.passP25)}</td><td class="num">${f(x.passMed)}</td><td class="num">${f(x.passP75)}</td><td class="num">${f(x.passAvg)}</td>
+        ${cell(x, x.regN, 'registered', num(x.regN))}<td class="num">${f(x.regP25)}</td><td class="num">${f(x.regMed)}</td><td class="num">${f(x.regP75)}</td><td class="num">${f(x.regAvg)}</td>
+      </tr>`).join('') : '<tr><td colspan="12" class="empty">该期间无完成过会或注册的 IPO 项目</td></tr>';
     $('#effMeta').textContent = `独立区间：${s.effFrom || s.from} — ${s.effTo || s.to} · 仅 IPO · 按交易所 × 板块`;
   }
 
@@ -778,6 +781,29 @@
           <td class="n">${esc((p.sponsor_list || []).join('、') || p.sponsor_short || '—')}</td>
           <td>${p.list_date ? '已上市' : '发行中'}</td>
         </tr>`).join('') : '<tr><td colspan="8" class="empty">当前期间没有发行记录</td></tr>';
+    } catch (e) { /* 忽略局部失败 */ }
+  }
+
+  /* ---------- recent changes ---------- */
+  async function loadChanges() {
+    if (!$('#changeTable')) return;
+    try {
+      const d = await api('/api/changes', { days: state.changeDays });
+      const c = d.counts || {};
+      $('#changeKpis').innerHTML = [
+        [`近 ${d.days} 天变动`, num(d.total)],
+        ['受理', num(c['受理'] || 0)], ['过会', num(c['过会'] || 0)],
+        ['注册', num(c['注册'] || 0)], ['终止', num(c['终止'] || 0)],
+      ].map(([t, v]) => `<span class="rv-kpi"><em>${t}</em><b>${v}</b></span>`).join('');
+      $('#changeTable tbody').innerHTML = (d.items || []).length
+        ? d.items.map((x) => `<tr data-id="${esc(x.id)}">
+            <td class="n">${esc(x.date)}</td>
+            <td class="nm">${esc(fullName(x))}</td>
+            <td class="n">${esc(label('market', x.market))} · ${esc(x.board || '—')}</td>
+            <td>${esc(label('type', x.type))}</td>
+            <td>${x.kinds.map((k) => `<span class="chg chg-${esc(k)}">${esc(k)}</span>`).join('')}</td>
+          </tr>`).join('')
+        : `<tr><td colspan="5" class="empty">近 ${d.days} 天没有关键节点变动</td></tr>`;
     } catch (e) { /* 忽略局部失败 */ }
   }
 
@@ -1348,6 +1374,16 @@
       state.reviewResult = b.dataset.rv;
       $('#reviewResultChips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
       renderReviewTable();
+    });
+    $('#changeRangeChips').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-d]'); if (!b) return;
+      state.changeDays = Number(b.dataset.d);
+      $('#changeRangeChips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      loadChanges();
+    });
+    $('#changeTable').addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      if (tr) openDetail(tr.dataset.id).catch((x) => toast(x.message));
     });
     ['#statusChart', '#boardMix'].forEach((sel) => {
       const box = $(sel);

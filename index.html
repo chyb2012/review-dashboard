@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>发行上市审核动态 · 沪深北与股转</title>
-<link rel="stylesheet" href="./styles.css?v=20261207141230">
+<link rel="stylesheet" href="./styles.css?v=20261207145815">
 <script src="./vendor/echarts.min.js"></script>
-<script src="./statengine.js?v=20261207141230"></script>
+<script src="./statengine.js?v=20261207145815"></script>
 </head>
 <body data-static="1">
 <nav class="view-tabs" id="viewTabs">
@@ -100,27 +100,6 @@
       </div>
     </section>
 
-    <section class="paper col-12" id="changesPanel">
-      <div class="paper-head">
-        <div><span class="eyebrow">RECENT CHANGES</span><h2>近期动态</h2></div>
-        <div class="chips" id="changeRangeChips">
-          <button class="chip" data-d="7">近7天</button>
-          <button class="chip on" data-d="14">近14天</button>
-          <button class="chip" data-d="30">近30天</button>
-        </div>
-      </div>
-      <div class="rv-kpis" id="changeKpis"></div>
-      <div class="table-wrap change-wrap">
-        <table class="data-table" id="changeTable">
-          <thead><tr>
-            <th class="num">日期</th><th>发行人</th><th>市场 / 板块</th><th>类型</th><th>变动</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div class="legend-note">按受理、过会、提交注册、注册、终止、发行日期汇总；同一项目同日多项变动合并展示；点击行查看详情。</div>
-    </section>
-
     <section class="paper col-6 pair-left">
       <div class="paper-head">
         <div><span class="eyebrow">PASSED SPONSORS</span><h2>保荐机构过会项目排行榜</h2></div>
@@ -136,24 +115,6 @@
       </div>
       <div id="industryBoard" class="sponsor-board"></div>
       <div class="legend-note" id="industryMissing"></div>
-    </section>
-
-    <section class="paper col-12">
-      <div class="paper-head">
-        <div><span class="eyebrow">STAGE × BOARD</span><h2>审核阶段 × 板块全景（IPO）</h2></div>
-        <span class="hint">当前阶段 · 点击数字查看项目</span>
-      </div>
-      <div class="table-wrap">
-        <table class="data-table mx-table" id="stageMatrix">
-          <thead><tr>
-            <th>审核阶段</th><th class="num">上交所主板</th><th class="num">上交所科创板</th>
-            <th class="num">深交所主板</th><th class="num">深交所创业板</th><th class="num">北交所</th>
-            <th class="num">合计</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div class="legend-note">按项目当前审核阶段统计，不受顶部时间筛选影响；仅统计 IPO 项目。</div>
     </section>
 
     <section class="paper col-12">
@@ -206,30 +167,6 @@
       <div class="legend-note">本表使用独立统计区间（不随顶部时间筛选联动）；P25 / 中位 / P75 为分位数；用时为自然日，未扣除中止期间；区间开始前已发行的项目不计入。</div>
     </section>
 
-    <section class="paper col-12" id="reviewPanel">
-      <div class="paper-head">
-        <div><span class="eyebrow">LISTING COMMITTEE</span><h2>上市委审议</h2></div>
-        <div class="chips" id="reviewResultChips">
-          <button class="chip all on" data-rv="">全部</button>
-          <button class="chip" data-rv="通过">通过</button>
-          <button class="chip" data-rv="未通过">未通过</button>
-          <button class="chip" data-rv="暂缓">暂缓</button>
-          <button class="chip" data-rv="取消">取消</button>
-        </div>
-      </div>
-      <div class="rv-kpis" id="reviewKpis"></div>
-      <div class="table-wrap">
-        <table class="data-table" id="reviewTable">
-          <thead><tr>
-            <th>发行人</th><th>市场 / 板块</th><th>审议结果</th><th class="num">上会日期</th>
-            <th>保荐机构</th><th class="num">届次</th><th>审议委员</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div class="legend-note" id="reviewMeta"></div>
-    </section>
-
     <section class="paper col-12" id="issuePanel">
       <div class="paper-head">
         <div><span class="eyebrow">ISSUANCE</span><h2>新股发行动态</h2></div>
@@ -248,29 +185,7 @@
       <div class="legend-note" id="issueMeta"></div>
     </section>
 
-    <section class="paper col-6 pair-left" id="agencyPanel">
-      <div class="paper-head">
-        <div><span class="eyebrow">INTERMEDIARIES</span><h2>中介机构竞争格局</h2></div>
-        <div class="chips" id="agencyKindChips">
-          <button class="chip on" data-k="sponsor">保荐机构</button>
-          <button class="chip" data-k="law">律师事务所</button>
-          <button class="chip" data-k="account">会计师事务所</button>
-        </div>
-      </div>
-      <div class="table-wrap agency-wrap">
-        <table class="data-table" id="agencyTable">
-          <thead><tr>
-            <th class="num">#</th><th>机构</th><th class="num">项目</th><th class="num">上会</th>
-            <th class="num">过会</th><th class="num">注册</th><th class="num">在审</th>
-            <th class="num">过会率</th><th class="num">市占率</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div class="legend-note" id="agencyMeta"></div>
-    </section>
-
-    <section class="paper col-6 pair-right" id="inquiryPanel">
+    <section class="paper col-12" id="inquiryPanel">
       <div class="paper-head">
         <div><span class="eyebrow">INQUIRY</span><h2>问询与回复</h2></div>
         <span class="hint">选定期间 · 按问询日期</span>
@@ -395,6 +310,6 @@
 <section class="bond-view hidden" id="bondView">
   <iframe id="bondFrame" title="债券审核动态看板" data-src="./bond.html"></iframe>
 </section>
-<script src="./app.js?v=20261207141230"></script>
+<script src="./app.js?v=20261207145815"></script>
 </body>
 </html>

@@ -34,7 +34,7 @@
   let lastStats = null;
   let effRange = '1m';
   let effMarkets = [];
-  const state = { gran: 'month', range: '1y', markets: [], types: [], sponsor: '', flow: 'all', reviewResult: '', changeDays: 14 };
+  const state = { gran: 'month', range: '1y', markets: [], types: [], sponsor: '', flow: 'all' };
   const tbl = {
     frm: '', to: '', q: '', markets: [], boards: [], types: [], stages: [], region: [],
     sponsor: '', page: 1, pageSize: 20, total: 0,
@@ -51,15 +51,11 @@
     '板块构成': '期间过会与期末在审项目按交易所 × 板块拆分；新三板为推荐挂牌。',
     '保荐机构过会项目排行榜': '区间内上市委审议通过的项目按保荐机构统计；联合保荐每家各计一次；仅统计有保荐机构的项目。',
     '过会项目行业分布': '区间内过会项目按证监会行业大类统计；排除推荐挂牌企业；行业未披露的项目不参与排名。',
-    '审核阶段 × 板块全景（IPO）': '全部 IPO 按当前审核阶段统计，不受顶部时间筛选影响；点击数字可查看项目。',
     '板块月度热力': '近 12 个月各板块上市委会议通过、注册生效数量。',
     'IPO 过会与注册效率': '仅 IPO；受理→过会、过会→注册为自然日，未扣除中止期间；使用独立统计区间，不随顶部筛选变化。',
-    '上市委审议': '区间内上会 IPO 项目按审议结果分类；通过率 = 通过家数 / 上会家数；已进入注册环节视为通过。',
     '新股发行动态': '区间内启动发行的 IPO；募资为招股说明书预计募集资金，不是实际募资额。',
     '行政处罚与监管措施': '证监会及派出机构、沪深北交易所、股转系统公开的行政处罚、监管措施与纪律处分。',
     '项目明细': '全类型项目，按更新日期倒序；空白日期表示尚未披露；点击行查看详情与证据链。',
-    '近期动态': '按受理、过会、提交注册、注册、终止、发行日期汇总最近 N 天的关键节点变动；同一项目同日多项变动合并；数据来自交易所审核项目页与 iFinD 补充。',
-    '中介机构竞争格局': '区间内有变动的项目按保荐机构、律师事务所或会计师事务所汇总；过会率=过会/上会；市占率=该机构过会数/全部过会数；联合保荐每家各计一次。',
     '问询与回复': '区间内收到问询的项目；回复天数=回复日期-问询日期（自然日）；平均轮次仅基于有轮次数据的项目，不代表全部。',
   };
 
@@ -128,10 +124,7 @@
     if (path === '/api/projects') return StatEngine.query(STATIC.items, p);
     if (path === '/api/board-projects') return StatEngine.boardProjects(STATIC.items, p);
     if (path === '/api/chart-projects') return StatEngine.chartProjects(STATIC.items, p);
-    if (path === '/api/review-meetings') return StatEngine.reviewMeetings(STATIC.items, p);
     if (path === '/api/issue-dynamics') return StatEngine.issueDynamics(STATIC.items, p);
-    if (path === '/api/changes') return StatEngine.recentChanges(STATIC.items, p);
-    if (path === '/api/agencies') return StatEngine.agencies(STATIC.items, p);
     if (path === '/api/inquiry-stats') return StatEngine.inquiryStats(STATIC.items, p);
     const prof = path.match(/^\/api\/projects\/(.+)\/profile$/);
     if (prof) {
@@ -390,11 +383,7 @@
       renderEfficiency(stats);
       renderSponsorBoard();
       renderIndustryBoard(stats);
-      renderStageMatrix(stats);
-      loadReviewMeetings();
       loadIssueDynamics();
-      loadChanges();
-      loadAgencies();
       loadInquiry();
       state.total = passedTotal.total;
     } catch (e) { toast(e.message); }
@@ -700,70 +689,6 @@
       </div>`).join('');
   }
 
-  /* ---------- stage × board matrix ---------- */
-  const MATRIX_STAGE_LABEL = { 注册结果: '注册生效', 已发行: '已发行 / 上市' };
-
-  function renderStageMatrix(s) {
-    const tbody = $('#stageMatrix tbody');
-    if (!tbody) return;
-    const d = s.stageBoard || { boards: [], rows: [] };
-    const boards = d.boards || [];
-    const totals = boards.map((b) => d.rows.reduce((n, r) => n + (r.counts[b] || 0), 0));
-    const grand = totals.reduce((a, b) => a + b, 0);
-    tbody.innerHTML = d.rows.map((r) => `<tr>
-        <td>${esc(MATRIX_STAGE_LABEL[r.stage] || r.stage)}</td>
-        ${boards.map((b) => `<td class="num mx-cell" data-stage="${esc(r.stage)}" data-board="${esc(b)}"
-          title="点击查看项目">${r.counts[b] ? num(r.counts[b]) : '—'}</td>`).join('')}
-        <td class="num"><b>${num(r.total)}</b></td>
-      </tr>`).join('') + `<tr class="mx-total"><td>合计</td>
-        ${totals.map((v) => `<td class="num">${num(v)}</td>`).join('')}
-        <td class="num">${num(grand)}</td></tr>`;
-  }
-
-  /* ---------- listing committee ---------- */
-  function reviewResultOf(p) {
-    const raw = `${p.review_result || ''}|${p.status_raw || ''}`;
-    if (raw.includes('暂缓')) return '暂缓';
-    if (raw.includes('取消')) return '取消';
-    if (raw.includes('未通过') || raw.includes('不通过')) return '未通过';
-    if (raw.includes('通过')) return '通过';
-    if (p.register_date || ['提交注册', '注册结果', '已发行', '已启动发行', '已上市'].includes(p.stage || '')) return '通过';
-    return '其他';
-  }
-
-  let reviewItems = [];
-
-  async function loadReviewMeetings() {
-    if (!$('#reviewTable')) return;
-    try {
-      const d = await api('/api/review-meetings', filters());
-      reviewItems = d.items || [];
-      const k = d.kpi || {};
-      const rate = k.total ? `${(k.passed / k.total * 100).toFixed(1)}%` : '—';
-      $('#reviewKpis').innerHTML = [
-        ['上会家数', k.total], ['审议通过', k.passed], ['未通过', k.rejected],
-        ['暂缓', k.deferred], ['取消', k.cancelled], ['通过率', rate],
-      ].map(([t, v]) => `<span class="rv-kpi"><em>${t}</em><b>${typeof v === 'number' ? num(v) : v}</b></span>`).join('');
-      renderReviewTable();
-    } catch (e) { /* 忽略局部失败 */ }
-  }
-
-  function renderReviewTable() {
-    const box = $('#reviewTable tbody');
-    if (!box) return;
-    const rows = reviewItems.filter((p) => !state.reviewResult || reviewResultOf(p) === state.reviewResult);
-    $('#reviewMeta').textContent = `共 ${num(rows.length)} 家 · 点击行查看项目`;
-    box.innerHTML = rows.length ? rows.map((p) => `<tr data-id="${esc(p.id)}">
-        <td class="nm" title="${esc(fullName(p))}">${esc(fullName(p))}</td>
-        <td class="n">${esc(label('market', p.market))} · ${esc(p.board || '—')}</td>
-        <td><span class="rv-res rv-${esc(reviewResultOf(p))}">${esc(reviewResultOf(p))}</span></td>
-        <td class="n">${esc(p.meeting_date || '—')}</td>
-        <td class="n">${esc((p.sponsor_list || []).join('、') || p.sponsor_short || '—')}</td>
-        <td class="n">${esc(p.meeting_no || '—')}</td>
-        <td class="n" title="${esc(p.committee || '')}">${esc(p.committee || '—')}</td>
-      </tr>`).join('') : '<tr><td colspan="7" class="empty">当前期间没有上市委审议记录</td></tr>';
-  }
-
   /* ---------- issuance ---------- */
   async function loadIssueDynamics() {
     if (!$('#issueTable')) return;
@@ -790,52 +715,7 @@
     } catch (e) { /* 忽略局部失败 */ }
   }
 
-  /* ---------- recent changes ---------- */
-  async function loadChanges() {
-    if (!$('#changeTable')) return;
-    try {
-      const d = await api('/api/changes', { days: state.changeDays });
-      const c = d.counts || {};
-      $('#changeKpis').innerHTML = [
-        [`近 ${d.days} 天变动`, num(d.total)],
-        ['受理', num(c['受理'] || 0)], ['过会', num(c['过会'] || 0)],
-        ['注册', num(c['注册'] || 0)], ['终止', num(c['终止'] || 0)],
-      ].map(([t, v]) => `<span class="rv-kpi"><em>${t}</em><b>${v}</b></span>`).join('');
-      $('#changeTable tbody').innerHTML = (d.items || []).length
-        ? d.items.map((x) => `<tr data-id="${esc(x.id)}">
-            <td class="n">${esc(x.date)}</td>
-            <td class="nm">${esc(fullName(x))}</td>
-            <td class="n">${esc(label('market', x.market))} · ${esc(x.board || '—')}</td>
-            <td>${esc(label('type', x.type))}</td>
-            <td>${x.kinds.map((k) => `<span class="chg chg-${esc(k)}">${esc(k)}</span>`).join('')}</td>
-          </tr>`).join('')
-        : `<tr><td colspan="5" class="empty">近 ${d.days} 天没有关键节点变动</td></tr>`;
-    } catch (e) { /* 忽略局部失败 */ }
-  }
-
-  /* ---------- intermediaries & inquiry ---------- */
-  let agencyKind = 'sponsor';
-
-  async function loadAgencies() {
-    if (!$('#agencyTable')) return;
-    try {
-      const d = await api('/api/agencies', { ...filters(), kind: agencyKind });
-      const rows = (d.items || []).slice(0, 20);
-      $('#agencyMeta').textContent = `期间过会 ${num(d.totalPassed)} 家 · 按过会数排序 · 前 20`;
-      $('#agencyTable tbody').innerHTML = rows.length ? rows.map((x, i) => `<tr data-name="${esc(x.name)}">
-          <td class="num">${i + 1}</td>
-          <td class="nm" title="${esc(x.name)}">${esc(x.name)}</td>
-          <td class="num">${num(x.total)}</td>
-          <td class="num">${num(x.meeting)}</td>
-          <td class="num">${num(x.passed)}</td>
-          <td class="num">${num(x.registered)}</td>
-          <td class="num">${num(x.reviewing)}</td>
-          <td class="num">${x.passRate == null ? '—' : `${x.passRate.toFixed(1)}%`}</td>
-          <td class="num">${x.share == null ? '—' : `${x.share.toFixed(1)}%`}</td>
-        </tr>`).join('') : '<tr><td colspan="9" class="empty">该期间暂无数据</td></tr>';
-    } catch (e) { /* 忽略局部失败 */ }
-  }
-
+  /* ---------- inquiry ---------- */
   async function loadInquiry() {
     if (!$('#inquiryTable')) return;
     try {
@@ -1056,9 +936,6 @@
     const params = { ...f, basis: opts.basis, board: opts.board || '', stage: opts.stage || '', frm, to };
     if (opts.sponsor) params.sponsor = opts.sponsor;
     if (opts.industry) params.industry = opts.industry;
-    if (opts.nowStage) params.nowStage = opts.nowStage;
-    if (opts.law) params.law = opts.law;
-    if (opts.account) params.account = opts.account;
     if (opts.markets != null) params.markets = opts.markets;
     if (opts.types != null) params.types = opts.types;
     $('#boardTitle').textContent = opts.title;
@@ -1409,52 +1286,9 @@
       openProjectsModal({ title: `${ind} · 过会项目`, basis: 'passed', industry: ind })
         .catch((x) => toast(x.message));
     });
-    $('#stageMatrix').addEventListener('click', (e) => {
-      const td = e.target.closest('td.mx-cell'); if (!td) return;
-      const stage = td.dataset.stage;
-      openProjectsModal({ title: `${td.dataset.board} · ${stage}`, basis: 'now', stage, nowStage: stage, board: td.dataset.board })
-        .catch((x) => toast(x.message));
-    });
-    $('#reviewTable').addEventListener('click', (e) => {
-      const tr = e.target.closest('tr[data-id]');
-      if (tr) openDetail(tr.dataset.id).catch((x) => toast(x.message));
-    });
     $('#issueTable').addEventListener('click', (e) => {
       const tr = e.target.closest('tr[data-id]');
       if (tr) openDetail(tr.dataset.id).catch((x) => toast(x.message));
-    });
-    $('#reviewResultChips').addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-rv]'); if (!b) return;
-      state.reviewResult = b.dataset.rv;
-      $('#reviewResultChips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-      renderReviewTable();
-    });
-    $('#changeRangeChips').addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-d]'); if (!b) return;
-      state.changeDays = Number(b.dataset.d);
-      $('#changeRangeChips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-      loadChanges();
-    });
-    $('#changeTable').addEventListener('click', (e) => {
-      const tr = e.target.closest('tr[data-id]');
-      if (tr) openDetail(tr.dataset.id).catch((x) => toast(x.message));
-    });
-    $('#agencyKindChips').addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-k]'); if (!b) return;
-      agencyKind = b.dataset.k;
-      $('#agencyKindChips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-      loadAgencies();
-    });
-    $('#agencyTable').addEventListener('click', (e) => {
-      const tr = e.target.closest('tr[data-name]');
-      if (!tr) return;
-      const name = tr.dataset.name;
-      const kindName = { sponsor: '保荐机构', law: '律师事务所', account: '会计师事务所' }[agencyKind];
-      const opts = { title: `${name} · 过会项目`, basis: 'passed' };
-      if (agencyKind === 'sponsor') opts.sponsor = name;
-      if (agencyKind === 'law') opts.law = name;
-      if (agencyKind === 'account') opts.account = name;
-      openProjectsModal(opts).catch((x) => toast(`${kindName}项目加载失败：${x.message}`));
     });
     ['#statusChart', '#boardMix'].forEach((sel) => {
       const box = $(sel);

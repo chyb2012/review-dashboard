@@ -696,7 +696,7 @@
         <td class="n">${esc(label('market', p.market))} · ${esc(p.board || '—')}</td>
         <td><span class="rv-res rv-${esc(reviewResultOf(p))}">${esc(reviewResultOf(p))}</span></td>
         <td class="n">${esc(p.meeting_date || '—')}</td>
-        <td class="n">${esc(p.sponsor_short || '—')}</td>
+        <td class="n">${esc((p.sponsor_list || []).join('、') || p.sponsor_short || '—')}</td>
         <td class="n">${esc(p.meeting_no || '—')}</td>
         <td class="n" title="${esc(p.committee || '')}">${esc(p.committee || '—')}</td>
       </tr>`).join('') : '<tr><td colspan="7" class="empty">当前期间没有上市委审议记录</td></tr>';
@@ -722,7 +722,7 @@
           <td class="num">${p.fund ? `${(p.fund / 10000).toFixed(2)} 亿` : '—'}</td>
           <td class="n">${esc(p.issue_date || '—')}</td>
           <td class="n">${esc(p.list_date || '—')}</td>
-          <td class="n">${esc(p.sponsor_short || '—')}</td>
+          <td class="n">${esc((p.sponsor_list || []).join('、') || p.sponsor_short || '—')}</td>
           <td>${p.list_date ? '已上市' : '发行中'}</td>
         </tr>`).join('') : '<tr><td colspan="8" class="empty">当前期间没有发行记录</td></tr>';
     } catch (e) { /* 忽略局部失败 */ }
@@ -744,7 +744,7 @@
           <td title="${esc(p.ref_type || label('type', p.type))}">${esc(p.ref_type || label('type', p.type))}</td>
           <td class="num">${p.fund ? (p.fund / 10000).toFixed(2) : '—'}</td>
           <td>${stagePill(p.stage, p.status_raw)}</td>
-          <td class="n">${esc(p.sponsor_short || '—')}</td>
+          <td class="n">${esc((p.sponsor_list || []).join('、') || p.sponsor_short || '—')}</td>
           <td class="n">${esc(p.accept_date || '—')}</td>
           <td class="n">${esc(p.inquiry_date || '—')}</td>
           <td class="n">${esc(p.reply_date || '—')}</td>
@@ -783,7 +783,7 @@
       ['审核阶段', p.stage || '—'],
       ['原始状态', p.status_raw || '—'],
       ['证券代码', p.code || '—'],
-      ['保荐 / 主办机构', p.sponsor_short || p.sponsor || '—'],
+      ['保荐 / 主办机构', (p.sponsor_list || []).join('、') || p.sponsor_short || p.sponsor || '—'],
       ['律师事务所', p.law_firm || '—'],
       ['会计师事务所', p.account_firm || '—'],
       ['所属地区', p.region || '—'],
@@ -814,15 +814,94 @@
           <span class="hint">最后更新 ${esc(p.update_date || '—')}</span>
         </div>
       </div>
-      <div class="d-grid">${items.map(([k, v]) => `<div class="item"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>
-      <div class="d-sec">状态轨迹</div>
-      ${evs ? `<div class="tl">${evs}</div>` : `<div class="empty" style="padding:8px 0">暂无状态变更记录，当前状态为首次采集结果</div>`}
-      <div class="d-sec">披露文件</div>
-      <div id="docList" class="doc-list"><div class="hint">加载中…</div></div>
-      <div class="d-sec">来源</div>
-      <div class="v" style="font-size:12px;word-break:break-all">${p.source_url ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener" style="color:#5B4BE0">${esc(p.source_url)}</a>` : '未提供公开链接'}</div>`;
+      <div class="d-tabs" id="dTabs">
+        <button class="on" data-tab="overview">概览</button>
+        <button data-tab="evidence">证据链</button>
+      </div>
+      <div id="dOverview">
+        <div class="d-grid">${items.map(([k, v]) => `<div class="item"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>
+        <div class="d-sec">状态轨迹</div>
+        ${evs ? `<div class="tl">${evs}</div>` : `<div class="empty" style="padding:8px 0">暂无状态变更记录，当前状态为首次采集结果</div>`}
+      </div>
+      <div id="dEvidence" class="hidden">
+        <div class="d-sec">字段来源</div>
+        <div id="provTable" class="prov-table"></div>
+        <div class="d-sec">关键节点与原文</div>
+        <div id="evNodes" class="ev-nodes"></div>
+        <div class="d-sec">全部披露文件</div>
+        <div id="docList" class="doc-list"><div class="hint">加载中…</div></div>
+        <div class="d-sec">来源</div>
+        <div class="v" style="font-size:12px;word-break:break-all">${p.source_url ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener" style="color:#5B4BE0">${esc(p.source_url)}</a>` : '未提供公开链接'}</div>
+      </div>`;
     $('#drawer').classList.add('open'); $('#overlay').classList.add('on');
-    loadDocuments(id);
+    renderProvenance(p);
+    loadDocuments(id).then((docs) => renderEvidenceNodes(p, docs || []));
+    $('#dTabs').querySelectorAll('button').forEach((b) => {
+      b.onclick = () => {
+        $('#dTabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        $('#dOverview').classList.toggle('hidden', b.dataset.tab !== 'overview');
+        $('#dEvidence').classList.toggle('hidden', b.dataset.tab !== 'evidence');
+      };
+    });
+  }
+
+  function renderProvenance(p) {
+    const box = $('#provTable');
+    if (!box) return;
+    const SRC = {
+      SSE: '上交所审核项目页', SZSE: '深交所审核项目页', BSE: '北交所审核项目页',
+      NEEQ: '股转系统', IFIND: 'iFinD 历史数据',
+    };
+    const prov = p.provenance || {};
+    const base = SRC[prov.base] || '交易所公开信息';
+    const rows = [
+      ['发行人、板块、注册地', base],
+      ['审核状态与关键日期', base],
+      ['保荐 / 律所 / 会计师', base],
+      ['募集资金、会议届次、审议委员、审核结果', prov.extra ? 'iFinD 补充' : '—'],
+      ['所属行业', prov.industry === 'IFIND' ? 'iFinD' : `${base}（部分由东方财富 F10 补全）`],
+    ];
+    box.innerHTML = rows.map(([k, v]) => `<div class="prov-row"><span>${k}</span><b>${esc(v)}</b></div>`).join('')
+      + '<div class="legend-note">冲突规则：交易所为唯一事实值，iFinD 仅补缺；估算日期以“推算”标注。</div>';
+  }
+
+  function docKind(title) {
+    const t = title || '';
+    if (t.includes('招股说明书')) return 'prospectus';
+    if (t.includes('问询') && t.includes('回复')) return 'reply';
+    if (t.includes('问询')) return 'inquiry';
+    if (t.includes('上市委') || t.includes('审议')) return 'meeting';
+    if (t.includes('终止')) return 'terminate';
+    if (t.includes('注册') && (t.includes('批复') || t.includes('决定') || t.includes('结果'))) return 'register';
+    if (t.includes('保荐书')) return 'sponsor';
+    if (t.includes('审计报告') || t.includes('财务报告')) return 'audit';
+    if (t.includes('法律意见')) return 'legal';
+    return 'other';
+  }
+
+  const NODE_DEFS = [
+    ['受理', 'accept_date', ['prospectus', 'sponsor']],
+    ['问询', 'inquiry_date', ['inquiry']],
+    ['回复', 'reply_date', ['reply']],
+    ['上市委会议', 'meeting_date', ['meeting']],
+    ['提交注册', 'submit_date', ['register']],
+    ['过会', 'pass_date', ['meeting']],
+    ['注册', 'register_date', ['register']],
+    ['终止', 'terminate_date', ['terminate']],
+  ];
+
+  function renderEvidenceNodes(p, docs) {
+    const box = $('#evNodes');
+    if (!box) return;
+    const kinds = (docs || []).map((d) => ({ ...d, kind: docKind(d.title) }));
+    const rows = NODE_DEFS.map(([text, field, ks]) => {
+      const date = p[field];
+      if (!date) return '';
+      const doc = kinds.find((d) => ks.includes(d.kind));
+      return `<div class="evn"><span class="evn-k">${text}</span><b>${esc(date)}</b>
+        ${doc ? `<a href="${esc(doc.url)}" target="_blank" rel="noopener">原文 · ${esc((doc.title || '').slice(0, 22))}</a>` : '<em>暂无可对应原文</em>'}</div>`;
+    }).filter(Boolean);
+    box.innerHTML = rows.length ? rows.join('') : '<div class="hint">暂无关键节点</div>';
   }
 
   const BASIS_DATE_LABEL = {
@@ -872,7 +951,7 @@
         <td class="n">${esc(label('market', x.market))} · ${esc(x.board || '—')}</td>
         <td>${esc(label('type', x.type))}</td>
         <td>${stagePill(x.stage, x.status_raw)}</td>
-        <td>${esc(x.sponsor_short || '—')}</td>
+        <td>${esc((x.sponsor_list || []).join('、') || x.sponsor_short || '—')}</td>
         <td class="num">${esc(x.accept_date || '—')}</td>
         <td class="num">${esc(x[field] || '—')}</td>
         <td class="num">${esc(x.register_date || '—')}</td>
@@ -904,7 +983,7 @@
       const d = await api(`/api/projects/${encodeURIComponent(id)}/documents`);
       if (!d.items || !d.items.length) {
         el.innerHTML = `<div class="hint" style="padding:8px 0">暂未获取到披露文件。</div>`;
-        return;
+        return [];
       }
       el.innerHTML = `<div class="doc-meta">共 ${d.total} 份文件 · 按日期倒序</div>
         <ul class="doc-ul">${d.items.map((f) => `
@@ -914,8 +993,10 @@
               <span class="doc-meta-sm">${esc(f.date)}${f.size ? ' · ' + _fileSize(f.size) : ''}${f.source ? ' · ' + esc(f.source) : ''}</span>
             </a>
           </li>`).join('')}</ul>`;
+      return d.items;
     } catch (e) {
       el.innerHTML = `<div class="hint" style="padding:8px 0">加载失败：${esc(e.message)}</div>`;
+      return [];
     }
   }
 

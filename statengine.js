@@ -120,7 +120,8 @@
     if (types.length) rows = rows.filter((p) => types.includes(p.type));
     if (sponsor) {
       const s = canonSponsor(sponsor);
-      rows = rows.filter((p) => p.sponsor_short === s || p.sponsor === sponsor);
+      rows = rows.filter((p) => (p.sponsor_list || []).includes(s)
+        || p.sponsor_short === s || p.sponsor === sponsor);
     }
     return rows;
   }
@@ -370,15 +371,21 @@
     rows.forEach((x) => {
       if (!['accept_date', 'pass_date', 'register_date', 'terminate_date', 'update_date']
         .some((k) => inRange(x[k], start, end))) return;
-      const key = canonSponsor(x.sponsor_short || '未披露');
-      const s = agg[key] || { sponsor: key, total: 0, accepted: 0, passed: 0, registered: 0, terminated: 0, ipo: 0 };
-      s.total += 1;
-      s.ipo += x.type === 'IPO' ? 1 : 0;
-      s.accepted += inRange(x.accept_date, start, end) ? 1 : 0;
-      s.passed += inRange(x.pass_date, start, end) ? 1 : 0;
-      s.registered += inRange(x.register_date, start, end) ? 1 : 0;
-      s.terminated += inRange(x.terminate_date, start, end) ? 1 : 0;
-      agg[key] = s;
+      let names = (x.sponsor_list && x.sponsor_list.length)
+        ? x.sponsor_list : [x.sponsor_short || '未披露'];
+      names = [...new Set(names.map((n) => canonSponsor(n)).filter(Boolean))];
+      if (!names.length) names = ['未披露'];
+      names.forEach((key) => {
+        const s = agg[key] || { sponsor: key, total: 0, accepted: 0, passed: 0, registered: 0, terminated: 0, ipo: 0, joint: 0 };
+        s.total += 1;
+        s.ipo += x.type === 'IPO' ? 1 : 0;
+        s.accepted += inRange(x.accept_date, start, end) ? 1 : 0;
+        s.passed += inRange(x.pass_date, start, end) ? 1 : 0;
+        s.registered += inRange(x.register_date, start, end) ? 1 : 0;
+        s.terminated += inRange(x.terminate_date, start, end) ? 1 : 0;
+        if (names.length > 1) s.joint += 1;
+        agg[key] = s;
+      });
     });
     const out = Object.values(agg).filter((x) => x.passed > 0 && x.sponsor !== '未披露');
     out.sort((a, b) => (b.passed - a.passed) || (b.total - a.total) || a.sponsor.localeCompare(b.sponsor, 'zh'));

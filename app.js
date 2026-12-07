@@ -43,6 +43,59 @@
   const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const num = (v) => (v == null ? 0 : Number(v)).toLocaleString('zh-CN');
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const qmark = (tip) => (tip ? `<span class="q" data-tip="${esc(tip)}">?</span>` : '');
+
+  const H2_TIPS = {
+    '审核状态走势': '按日/周/月/年统计区间内受理、过会、提交注册、注册与终止数量；期末在审、期末待注册为时点值。数据来自沪深北交易所审核项目页，历史存量含 iFinD 补充。',
+    '审核状态分布': '选定期间内有状态或日期变动的项目，按当前状态与市场汇总；点击色块可查看项目。',
+    '板块构成': '期间过会与期末在审项目按交易所 × 板块拆分；新三板为推荐挂牌。',
+    '保荐机构过会项目排行榜': '区间内上市委审议通过的项目按保荐机构统计；联合保荐每家各计一次；仅统计有保荐机构的项目。',
+    '过会项目行业分布': '区间内过会项目按证监会行业大类统计；排除推荐挂牌企业；行业未披露的项目不参与排名。',
+    '审核阶段 × 板块全景（IPO）': '全部 IPO 按当前审核阶段统计，不受顶部时间筛选影响；点击数字可查看项目。',
+    '板块月度热力': '近 12 个月各板块上市委会议通过、注册生效数量。',
+    'IPO 过会与注册效率': '仅 IPO；受理→过会、过会→注册为自然日，未扣除中止期间；使用独立统计区间，不随顶部筛选变化。',
+    '上市委审议': '区间内上会 IPO 项目按审议结果分类；通过率 = 通过家数 / 上会家数；已进入注册环节视为通过。',
+    '新股发行动态': '区间内启动发行的 IPO；募资为招股说明书预计募集资金，不是实际募资额。',
+    '行政处罚与监管措施': '证监会及派出机构、沪深北交易所、股转系统公开的行政处罚、监管措施与纪律处分。',
+    '项目明细': '全类型项目，按更新日期倒序；空白日期表示尚未披露；点击行查看详情与证据链。',
+  };
+
+  function injectH2Tips() {
+    document.querySelectorAll('.paper-head h2').forEach((h2) => {
+      const key = h2.textContent.trim();
+      const tip = H2_TIPS[key];
+      if (tip && !h2.querySelector('.q')) h2.insertAdjacentHTML('beforeend', qmark(tip));
+    });
+  }
+
+  function bindTips() {
+    if (document.body.dataset.tipBound) return;
+    document.body.dataset.tipBound = '1';
+    const tip = document.createElement('div');
+    tip.className = 'q-tip';
+    document.body.appendChild(tip);
+    document.addEventListener('mouseover', (e) => {
+      const q = e.target.closest('.q[data-tip]');
+      if (!q) return;
+      tip.textContent = q.dataset.tip;
+      tip.classList.add('on');
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!tip.classList.contains('on')) return;
+      const pad = 14;
+      let x = e.clientX + pad;
+      let y = e.clientY + pad;
+      const w = tip.offsetWidth;
+      const h = tip.offsetHeight;
+      if (x + w > window.innerWidth - 8) x = e.clientX - w - pad;
+      if (y + h > window.innerHeight - 8) y = e.clientY - h - pad;
+      tip.style.left = `${x}px`;
+      tip.style.top = `${y}px`;
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (e.target.closest('.q[data-tip]')) tip.classList.remove('on');
+    });
+  }
   const label = (kind, key) => (LAB[kind] || {})[key] || key || '—';
   const flowKey = () => (state.flow.startsWith('stage:') ? state.flow.slice(6) : state.flow);
   const flowInfo = () => (state.flow.startsWith('stage:')
@@ -341,15 +394,15 @@
   function renderKpi(s) {
     const k = s.kpi;
     const items = [
-      ['c1', '新增受理', k.accepted, '区间内首次受理'],
-      ['c2', '期末在审', k.reviewing, '含受理、问询、回复、中止'],
-      ['c3', '期间过会', k.passed, '上市委审议通过'],
-      ['c4', '期末待注册', k.pendingReg, '过会未注册'],
-      ['c5', '期间注册', k.registered, '注册生效'],
-      ['c6', '期间终止', k.terminated, '终止 / 不予注册'],
+      ['c1', '新增受理', k.accepted, '区间内首次受理', '区间内受理日期落在统计区间内的项目数；不含区间外受理的项目。'],
+      ['c2', '期末在审', k.reviewing, '含受理、问询、回复、中止', '截至区间末已受理、尚未过会、注册或终止的项目；为时点口径。'],
+      ['c3', '期间过会', k.passed, '上市委审议通过', '区间内上市委会议审议通过的项目数；按过会日期统计。'],
+      ['c4', '期末待注册', k.pendingReg, '过会未注册', '截至区间末已过会、尚未注册生效或终止的项目；为时点口径。'],
+      ['c5', '期间注册', k.registered, '注册生效', '区间内注册生效的项目数；终止注册、不予注册不计入。'],
+      ['c6', '期间终止', k.terminated, '终止 / 不予注册', '区间内终止审核或不予注册的项目数；按终止日期统计。'],
     ];
-    $('#kpis').innerHTML = items.map(([c, t, v, n]) =>
-      `<div class="kpi ${c}"><div class="k">${t}</div><div class="v">${num(v)}</div><div class="n">${n}</div></div>`).join('');
+    $('#kpis').innerHTML = items.map(([c, t, v, n, tip]) =>
+      `<div class="kpi ${c}"><div class="k">${t}${qmark(tip)}</div><div class="v">${num(v)}</div><div class="n">${n}</div></div>`).join('');
     const note = state.flow === 'all' ? '柱：受理 / 过会 / 取得批文（堆叠）' : `当前：${flowInfo().name}`;
     $('#legendNote').textContent = `${note} · ${s.from} — ${s.to} · ${num(s.projectCount)} 个有变动项目`;
   }
@@ -1358,6 +1411,8 @@
 
   async function init() {
     charts.main = echarts.init($('#mainChart'));
+    bindTips();
+    injectH2Tips();
     let labelSeries = -1;
     const toggleMainLabels = (idx) => {
       if (idx === labelSeries) return;

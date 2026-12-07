@@ -349,6 +349,12 @@ td.nm{font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;whi
 .evn a{color:#5B4BE0;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evn em{color:#9CA3AF;font-style:normal;font-size:11px}
 
+/* 指标口径提示 */
+.q{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid #CBD5E1;color:#94A3B8;font-size:9px;font-weight:700;margin-left:4px;cursor:help;vertical-align:middle;line-height:1}
+.q:hover{border-color:var(--brand);color:var(--brand)}
+.q-tip{position:fixed;left:0;top:0;z-index:120;max-width:300px;background:rgba(17,24,39,.96);color:#fff;font-size:11px;line-height:1.65;padding:8px 11px;border-radius:7px;box-shadow:0 8px 24px rgba(17,24,39,.25);opacity:0;visibility:hidden;transition:opacity .12s;pointer-events:none;white-space:normal;text-align:left}
+.q-tip.on{opacity:1;visibility:visible}
+
 /* 排行榜与行业分布在中等屏幕保持并排 */
 @media(max-width:1180px){
   .pair-left,.pair-right{grid-column:span 6}

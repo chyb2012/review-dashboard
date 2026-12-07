@@ -428,6 +428,8 @@
     const [start, end] = normalizeRange(p.frm, p.to);
     let rows = select(items, split(p.markets), split(p.types), p.sponsor);
     if (p.board) rows = rows.filter((x) => boardLabel(x) === p.board);
+    if (p.law) rows = rows.filter((x) => (x.law_firm || '') === p.law);
+    if (p.account) rows = rows.filter((x) => (x.account_firm || '') === p.account);
     if (p.industry) {
       rows = rows.filter((x) => x.type !== 'NEEQ_LISTING'
         && String(x.industry || '').trim() === p.industry);
@@ -614,6 +616,93 @@
     return { days, total: rows.length, counts, items: rows.slice(0, 300) };
   }
 
+  function agencies(items, params) {
+    const p = params || {};
+    const kind = p.kind || 'sponsor';
+    const [start, end] = normalizeRange(p.frm, p.to);
+    const rows = select(items, split(p.markets), [], null);
+    const agg = {};
+    let totalPassed = 0;
+    rows.forEach((x) => {
+      if (!['accept_date', 'pass_date', 'register_date', 'terminate_date', 'update_date']
+        .some((k) => inRange(x[k], start, end))) return;
+      let names;
+      if (kind === 'sponsor') {
+        names = (x.sponsor_list && x.sponsor_list.length) ? x.sponsor_list : [x.sponsor_short || '未披露'];
+      } else {
+        const raw = kind === 'law' ? x.law_firm : x.account_firm;
+        names = String(raw || '').split(/[、,，;；]/).map((s) => s.trim()).filter(Boolean);
+      }
+      names = [...new Set(names)];
+      if (!names.length) names = ['未披露'];
+      const passedHit = inRange(x.pass_date, start, end);
+      const meetHit = inRange(x.meeting_date || x.pass_date, start, end);
+      const regHit = inRange(x.register_date, start, end);
+      const termHit = inRange(x.terminate_date, start, end);
+      const reviewing = !!(x.stage
+        && ['已受理', '已问询', '已回复', '上市委会议', '补充审核', '中止及财报更新'].includes(x.stage)
+        && !x.register_date && !x.terminate_date);
+      if (passedHit) totalPassed += 1;
+      names.forEach((name) => {
+        const a = agg[name] || { name, total: 0, meeting: 0, passed: 0, registered: 0, terminated: 0, reviewing: 0 };
+        a.total += 1;
+        a.meeting += meetHit ? 1 : 0;
+        a.passed += passedHit ? 1 : 0;
+        a.registered += regHit ? 1 : 0;
+        a.terminated += termHit ? 1 : 0;
+        a.reviewing += reviewing ? 1 : 0;
+        agg[name] = a;
+      });
+    });
+    const out = Object.values(agg).filter((x) => x.name !== '未披露');
+    out.forEach((a) => {
+      a.passRate = a.meeting ? (a.passed / a.meeting) * 100 : null;
+      a.share = totalPassed ? (a.passed / totalPassed) * 100 : null;
+    });
+    out.sort((a, b) => (b.passed - a.passed) || (b.total - a.total) || a.name.localeCompare(b.name, 'zh'));
+    return { kind, totalPassed, items: out.slice(0, 50) };
+  }
+
+  function inquiryStats(items, params) {
+    const p = params || {};
+    const [start, end] = normalizeRange(p.frm, p.to);
+    const rows = select(items, split(p.markets), [], null)
+      .filter((x) => inRange(x.inquiry_date, start, end));
+    const groups = {};
+    const slot = (key, label, market, board) => {
+      if (!groups[key]) groups[key] = { key, label, market, board, total: 0, replied: 0, days: [], rounds: [] };
+      return groups[key];
+    };
+    rows.forEach((x) => {
+      const a = toDate(x.inquiry_date);
+      const b = toDate(x.reply_date);
+      const gap = (a && b && b >= a) ? Math.round((b - a) / 86400000) : null;
+      [slot('ALL', '全部', '', ''), slot(`${x.market}|${x.board}`, '', x.market, x.board)].forEach((g) => {
+        g.total += 1;
+        if (gap != null) { g.replied += 1; g.days.push(gap); }
+        if (x.inquiry_rounds) g.rounds.push(x.inquiry_rounds);
+      });
+    });
+    const medOf = (v) => {
+      if (!v.length) return null;
+      const s = [...v].sort((a, b) => a - b);
+      const m = Math.floor(s.length / 2);
+      return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    };
+    const out = Object.values(groups).map((g) => ({
+      key: g.key, label: g.label, market: g.market, board: g.board,
+      total: g.total, replied: g.replied,
+      avgDays: g.days.length ? g.days.reduce((s, v) => s + v, 0) / g.days.length : null,
+      medDays: medOf(g.days),
+      avgRounds: g.rounds.length ? g.rounds.reduce((s, v) => s + v, 0) / g.rounds.length : null,
+      roundN: g.rounds.length,
+    }));
+    const summary = out.find((x) => x.key === 'ALL') || null;
+    const boards = out.filter((x) => x.key !== 'ALL')
+      .sort((a, b) => b.total - a.total).slice(0, 12);
+    return { total: summary ? summary.total : 0, summary, boards };
+  }
+
   function query(items, params) {
     const p = params || {};
     const rows = filterRows(items, p);
@@ -624,5 +713,6 @@
   }
 
   window.StatEngine = { compute, sponsors, query, filterRows, boardProjects, chartProjects,
-    reviewMeetings, issueDynamics, recentChanges, boardLabel, canonSponsor, STAGE_ORDER };
+    reviewMeetings, issueDynamics, recentChanges, agencies, inquiryStats,
+    boardLabel, canonSponsor, STAGE_ORDER };
 })();

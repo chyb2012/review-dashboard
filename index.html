@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>发行上市审核动态 · 沪深北与股转</title>
-<link rel="stylesheet" href="./styles.css?v=20261207132630">
+<link rel="stylesheet" href="./styles.css?v=20261207141230">
 <script src="./vendor/echarts.min.js"></script>
-<script src="./statengine.js?v=20261207132630"></script>
+<script src="./statengine.js?v=20261207141230"></script>
 </head>
 <body data-static="1">
 <nav class="view-tabs" id="viewTabs">
@@ -248,6 +248,46 @@
       <div class="legend-note" id="issueMeta"></div>
     </section>
 
+    <section class="paper col-6 pair-left" id="agencyPanel">
+      <div class="paper-head">
+        <div><span class="eyebrow">INTERMEDIARIES</span><h2>中介机构竞争格局</h2></div>
+        <div class="chips" id="agencyKindChips">
+          <button class="chip on" data-k="sponsor">保荐机构</button>
+          <button class="chip" data-k="law">律师事务所</button>
+          <button class="chip" data-k="account">会计师事务所</button>
+        </div>
+      </div>
+      <div class="table-wrap agency-wrap">
+        <table class="data-table" id="agencyTable">
+          <thead><tr>
+            <th class="num">#</th><th>机构</th><th class="num">项目</th><th class="num">上会</th>
+            <th class="num">过会</th><th class="num">注册</th><th class="num">在审</th>
+            <th class="num">过会率</th><th class="num">市占率</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="legend-note" id="agencyMeta"></div>
+    </section>
+
+    <section class="paper col-6 pair-right" id="inquiryPanel">
+      <div class="paper-head">
+        <div><span class="eyebrow">INQUIRY</span><h2>问询与回复</h2></div>
+        <span class="hint">选定期间 · 按问询日期</span>
+      </div>
+      <div class="rv-kpis" id="inquiryKpis"></div>
+      <div class="table-wrap agency-wrap">
+        <table class="data-table" id="inquiryTable">
+          <thead><tr>
+            <th>市场 / 板块</th><th class="num">问询</th><th class="num">已回复</th>
+            <th class="num">平均天数</th><th class="num">中位天数</th><th class="num">平均轮次</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="legend-note" id="inquiryMeta"></div>
+    </section>
+
     <section class="paper col-12" id="penaltyPanel">
       <div class="paper-head">
         <div><span class="eyebrow">ENFORCEMENT</span><h2>行政处罚与监管措施</h2></div>
@@ -355,6 +395,6 @@
 <section class="bond-view hidden" id="bondView">
   <iframe id="bondFrame" title="债券审核动态看板" data-src="./bond.html"></iframe>
 </section>
-<script src="./app.js?v=20261207132630"></script>
+<script src="./app.js?v=20261207141230"></script>
 </body>
 </html>

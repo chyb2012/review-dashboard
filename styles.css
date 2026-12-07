@@ -355,6 +355,9 @@ td.nm{font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;whi
 .chg-过会{background:#ECFDF5;color:#047857;border-color:#A7F3D0}
 .chg-注册{background:#FFFBEB;color:#B45309;border-color:#FDE68A}
 .chg-发行{background:#F0FDFA;color:#0F766E;border-color:#99F6E4}
+/* 机构竞争 / 问询 */
+.agency-wrap{max-height:360px}
+.agency-wrap td.nm{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* 指标口径提示 */
 .q{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid #CBD5E1;color:#94A3B8;font-size:9px;font-weight:700;margin-left:4px;cursor:help;vertical-align:middle;line-height:1}

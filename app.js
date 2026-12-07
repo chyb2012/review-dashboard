@@ -59,6 +59,8 @@
     '行政处罚与监管措施': '证监会及派出机构、沪深北交易所、股转系统公开的行政处罚、监管措施与纪律处分。',
     '项目明细': '全类型项目，按更新日期倒序；空白日期表示尚未披露；点击行查看详情与证据链。',
     '近期动态': '按受理、过会、提交注册、注册、终止、发行日期汇总最近 N 天的关键节点变动；同一项目同日多项变动合并；数据来自交易所审核项目页与 iFinD 补充。',
+    '中介机构竞争格局': '区间内有变动的项目按保荐机构、律师事务所或会计师事务所汇总；过会率=过会/上会；市占率=该机构过会数/全部过会数；联合保荐每家各计一次。',
+    '问询与回复': '区间内收到问询的项目；回复天数=回复日期-问询日期（自然日）；平均轮次仅基于有轮次数据的项目，不代表全部。',
   };
 
   function injectH2Tips() {
@@ -129,6 +131,8 @@
     if (path === '/api/review-meetings') return StatEngine.reviewMeetings(STATIC.items, p);
     if (path === '/api/issue-dynamics') return StatEngine.issueDynamics(STATIC.items, p);
     if (path === '/api/changes') return StatEngine.recentChanges(STATIC.items, p);
+    if (path === '/api/agencies') return StatEngine.agencies(STATIC.items, p);
+    if (path === '/api/inquiry-stats') return StatEngine.inquiryStats(STATIC.items, p);
     const prof = path.match(/^\/api\/projects\/(.+)\/profile$/);
     if (prof) {
       const id = decodeURIComponent(prof[1]);
@@ -390,6 +394,8 @@
       loadReviewMeetings();
       loadIssueDynamics();
       loadChanges();
+      loadAgencies();
+      loadInquiry();
       state.total = passedTotal.total;
     } catch (e) { toast(e.message); }
   }
@@ -807,6 +813,52 @@
     } catch (e) { /* 忽略局部失败 */ }
   }
 
+  /* ---------- intermediaries & inquiry ---------- */
+  let agencyKind = 'sponsor';
+
+  async function loadAgencies() {
+    if (!$('#agencyTable')) return;
+    try {
+      const d = await api('/api/agencies', { ...filters(), kind: agencyKind });
+      const rows = (d.items || []).slice(0, 20);
+      $('#agencyMeta').textContent = `期间过会 ${num(d.totalPassed)} 家 · 按过会数排序 · 前 20`;
+      $('#agencyTable tbody').innerHTML = rows.length ? rows.map((x, i) => `<tr data-name="${esc(x.name)}">
+          <td class="num">${i + 1}</td>
+          <td class="nm" title="${esc(x.name)}">${esc(x.name)}</td>
+          <td class="num">${num(x.total)}</td>
+          <td class="num">${num(x.meeting)}</td>
+          <td class="num">${num(x.passed)}</td>
+          <td class="num">${num(x.registered)}</td>
+          <td class="num">${num(x.reviewing)}</td>
+          <td class="num">${x.passRate == null ? '—' : `${x.passRate.toFixed(1)}%`}</td>
+          <td class="num">${x.share == null ? '—' : `${x.share.toFixed(1)}%`}</td>
+        </tr>`).join('') : '<tr><td colspan="9" class="empty">该期间暂无数据</td></tr>';
+    } catch (e) { /* 忽略局部失败 */ }
+  }
+
+  async function loadInquiry() {
+    if (!$('#inquiryTable')) return;
+    try {
+      const d = await api('/api/inquiry-stats', filters());
+      const s = d.summary || {};
+      const f = (v) => (v == null ? '—' : Number(v).toFixed(1));
+      $('#inquiryKpis').innerHTML = [
+        ['问询家数', num(s.total || 0)], ['已回复', num(s.replied || 0)],
+        ['平均回复天数', f(s.avgDays)], ['中位回复天数', f(s.medDays)],
+        ['平均轮次', f(s.avgRounds)],
+      ].map(([t, v]) => `<span class="rv-kpi"><em>${t}</em><b>${v}</b></span>`).join('');
+      $('#inquiryMeta').textContent = `平均轮次基于 ${num(s.roundN || 0)} 家有轮次数据的项目`;
+      $('#inquiryTable tbody').innerHTML = (d.boards || []).map((x) => `<tr>
+          <td>${esc(label('market', x.market))} · ${esc(x.board || '—')}</td>
+          <td class="num">${num(x.total)}</td>
+          <td class="num">${num(x.replied)}</td>
+          <td class="num">${f(x.avgDays)}</td>
+          <td class="num">${f(x.medDays)}</td>
+          <td class="num">${f(x.avgRounds)}</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="empty">该期间无问询记录</td></tr>';
+    } catch (e) { /* 忽略局部失败 */ }
+  }
+
   /* ---------- table ---------- */
   let tableSeq = 0;
   async function loadTable() {
@@ -1005,6 +1057,8 @@
     if (opts.sponsor) params.sponsor = opts.sponsor;
     if (opts.industry) params.industry = opts.industry;
     if (opts.nowStage) params.nowStage = opts.nowStage;
+    if (opts.law) params.law = opts.law;
+    if (opts.account) params.account = opts.account;
     if (opts.markets != null) params.markets = opts.markets;
     if (opts.types != null) params.types = opts.types;
     $('#boardTitle').textContent = opts.title;
@@ -1384,6 +1438,23 @@
     $('#changeTable').addEventListener('click', (e) => {
       const tr = e.target.closest('tr[data-id]');
       if (tr) openDetail(tr.dataset.id).catch((x) => toast(x.message));
+    });
+    $('#agencyKindChips').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-k]'); if (!b) return;
+      agencyKind = b.dataset.k;
+      $('#agencyKindChips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      loadAgencies();
+    });
+    $('#agencyTable').addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-name]');
+      if (!tr) return;
+      const name = tr.dataset.name;
+      const kindName = { sponsor: '保荐机构', law: '律师事务所', account: '会计师事务所' }[agencyKind];
+      const opts = { title: `${name} · 过会项目`, basis: 'passed' };
+      if (agencyKind === 'sponsor') opts.sponsor = name;
+      if (agencyKind === 'law') opts.law = name;
+      if (agencyKind === 'account') opts.account = name;
+      openProjectsModal(opts).catch((x) => toast(`${kindName}项目加载失败：${x.message}`));
     });
     ['#statusChart', '#boardMix'].forEach((sel) => {
       const box = $(sel);

@@ -55,7 +55,7 @@
     'IPO 过会与注册效率': '仅 IPO；受理→过会、过会→注册为自然日，未扣除中止期间；使用独立统计区间，不随顶部筛选变化。',
     '新股发行动态': '区间内启动发行的 IPO；募资为招股说明书预计募集资金，不是实际募资额。',
     '行政处罚与监管措施': '证监会及派出机构、沪深北交易所、股转系统公开的行政处罚、监管措施与纪律处分。',
-    '项目明细': '全类型项目，按更新日期倒序；空白日期表示尚未披露；点击行查看详情与证据链。',
+    '项目明细': '全类型项目，按更新日期倒序；空白日期表示尚未披露；发行PE为发行后市盈率，来源东方财富 F10；点击行查看详情与证据链。',
     '问询与回复': '区间内收到问询的项目；回复天数=回复日期-问询日期（自然日）；平均轮次仅基于有轮次数据的项目，不代表全部。',
   };
 
@@ -754,6 +754,7 @@
           <td class="n">${esc(p.region || '—')}</td>
           <td title="${esc(p.ref_type || label('type', p.type))}">${esc(p.ref_type || label('type', p.type))}</td>
           <td class="num">${p.fund ? (p.fund / 10000).toFixed(2) : '—'}</td>
+          <td class="num">${p.pe_ratio != null ? Number(p.pe_ratio).toFixed(2) : '—'}</td>
           <td>${stagePill(p.stage, p.status_raw)}</td>
           <td class="n">${esc((p.sponsor_list || []).join('、') || p.sponsor_short || '—')}</td>
           <td class="n">${esc(p.accept_date || '—')}</td>
@@ -763,7 +764,7 @@
           <td class="n">${esc(p.submit_date || '—')}</td>
           <td class="n">${esc(p.register_date || '—')}</td>
           <td class="n">${esc(p.update_date || '—')}</td>
-        </tr>`).join('') : `<tr><td colspan="14" class="empty">当前条件下没有项目</td></tr>`;
+        </tr>`).join('') : `<tr><td colspan="15" class="empty">当前条件下没有项目</td></tr>`;
       $('#tableMeta').textContent = `共 ${num(d.total)} 项 · 按更新日期倒序`;
       const pages = Math.max(1, Math.ceil(d.total / tbl.pageSize));
       $('#pageInfo').textContent = `第 ${d.page} / ${pages} 页`;
@@ -806,7 +807,8 @@
       ['提交注册', p.submit_date || '—'],
       ['过会日期', p.pass_date ? p.pass_date + (p.pass_date_estimated ? '（推算）' : '') : '—'],
       ['注册日期', p.register_date || '—'],
-      ...(p.issue_date ? [['发行日期', p.issue_date], ['发行价', p.issue_price != null ? `${p.issue_price} 元` : '—']] : []),
+      ...(p.issue_date ? [['发行日期', p.issue_date], ['发行价', p.issue_price != null ? `${p.issue_price} 元` : '—'],
+        ...(p.pe_ratio != null ? [['发行市盈率', `${p.pe_ratio} 倍`]] : [])] : []),
       ...(p.list_date ? [['上市日期', p.list_date]] : []),
       ['终止日期', p.terminate_date || '—'],
       ...exItems,
@@ -870,6 +872,7 @@
       ['审核状态与关键日期', base],
       ['保荐 / 律所 / 会计师', base],
       ['募集资金、会议届次、审议委员、审核结果', prov.extra ? 'iFinD 补充' : '—'],
+      ['发行价、发行市盈率', '东方财富 F10 / 巨潮资讯'],
       ['所属行业', prov.industry === 'IFIND' ? 'iFinD' : `${base}（部分由东方财富 F10 补全）`],
     ];
     box.innerHTML = rows.map(([k, v]) => `<div class="prov-row"><span>${k}</span><b>${esc(v)}</b></div>`).join('')
@@ -1096,14 +1099,14 @@
     const head = ['发行人', '市场', '板块', '注册地', '类型', '募资(亿元)', '审核状态', '状态阶段',
       '保荐机构', '律师事务所', '会计师事务所', '所属行业', '受理日期',
       '问询日期', '回复日期', '上会日期', '提交注册', '过会日期', '注册日期',
-      '发行日期', '发行价', '上市日期', '终止日期', '更新日期'];
+      '发行日期', '发行价', '发行市盈率', '上市日期', '终止日期', '更新日期'];
     const lines = [head.join(',')];
     rows.forEach((x) => {
       lines.push([fullName(x), label('market', x.market), x.board, x.region, label('type', x.type),
         x.fund ? (x.fund / 10000).toFixed(2) : '', label('status', x.status), x.stage || '',
         x.sponsor_short, x.law_firm, x.account_firm, x.industry, x.accept_date, x.inquiry_date,
         x.reply_date, x.meeting_date, x.submit_date, x.pass_date, x.register_date,
-        x.issue_date, x.issue_price, x.list_date,
+        x.issue_date, x.issue_price, x.pe_ratio, x.list_date,
         x.terminate_date, x.update_date].map(csvCell).join(','));
     });
     const blob = new Blob([`\ufeff${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });

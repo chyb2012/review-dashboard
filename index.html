@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>发行上市审核动态 · 沪深北与股转</title>
-<link rel="stylesheet" href="./styles.css?v=20261221094300">
+<link rel="stylesheet" href="./styles.css?v=20261221153133">
 <script src="./vendor/echarts.min.js"></script>
-<script src="./statengine.js?v=20261221094300"></script>
+<script src="./statengine.js?v=20261221153133"></script>
 </head>
 <body data-static="1">
 <nav class="view-tabs" id="viewTabs">
   <button class="view-tab on" data-view="review">发行审核动态</button>
   <button class="view-tab" data-view="coaching">辅导项目看板</button>
   <button class="view-tab" data-view="bond">债券审核动态</button>
+  <button class="view-tab" data-view="capital">资本运作与处罚</button>
 </nav>
 
 <header class="masthead" id="reviewHeader">
@@ -310,6 +311,9 @@
 <section class="bond-view hidden" id="bondView">
   <iframe id="bondFrame" title="债券审核动态看板" data-src="./bond.html"></iframe>
 </section>
-<script src="./app.js?v=20261221094300"></script>
+<section class="capital-view hidden" id="capitalView">
+  <iframe id="capitalFrame" title="上市公司资本运作与处罚看板" data-src="./capital.html"></iframe>
+</section>
+<script src="./app.js?v=20261221153133"></script>
 </body>
 </html>

@@ -1126,6 +1126,7 @@
       $('#coachingView').classList.toggle('hidden', v !== 'coaching');
       $('#bondView').classList.toggle('hidden', v !== 'bond');
       $('#capitalView').classList.toggle('hidden', v !== 'capital');
+      $('#regulationsView').classList.toggle('hidden', v !== 'regulations');
       [...$('#viewTabs').children].forEach((b) => b.classList.toggle('on', b.dataset.view === v));
       if (v === 'coaching') {
         const f = $('#coachingFrame');
@@ -1137,6 +1138,10 @@
       }
       if (v === 'capital') {
         const f = $('#capitalFrame');
+        if (!f.getAttribute('src')) f.setAttribute('src', f.dataset.src);
+      }
+      if (v === 'regulations') {
+        const f = $('#regulationsFrame');
         if (!f.getAttribute('src')) f.setAttribute('src', f.dataset.src);
       }
     };

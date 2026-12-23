@@ -21,7 +21,7 @@
     };
   });
 
-  const state = { q: '', venue: '', cat: '', status: '', year: '', page: 1 };
+  const state = { q: '', venue: '', issuer: '', cat: '', status: '', year: '', page: 1 };
   function $(s) { return document.querySelector(s); }
   function esc(t) {
     return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -115,6 +115,10 @@
     const q = state.q.toLowerCase();
     return ITEMS.filter(function (x) {
       if (state.venue && x.venue !== state.venue) return false;
+      if (state.issuer) {
+        const iss = (x.issuer || '').trim() || '未标注机关';
+        if (iss !== state.issuer) return false;
+      }
       if (state.cat && x.cat !== state.cat) return false;
       if (state.status && x.status !== state.status) return false;
       if (state.year && (x.date || '').slice(0, 4) !== state.year) return false;
@@ -156,6 +160,9 @@
     const byYear = ST.byYear || {};
     fillSelect('#venue', VENUE_ORDER.filter(function (v) { return byVenue[v]; })
       .map(function (v) { return [v, venueLabel(v) + '（' + fmt(byVenue[v]) + '）']; }));
+    const byIssuer = ST.byIssuer || {};
+    fillSelect('#issuer', Object.keys(byIssuer).sort(function (a, b) { return byIssuer[b] - byIssuer[a]; })
+      .map(function (k) { return [k, k + '（' + fmt(byIssuer[k]) + '）']; }));
     fillSelect('#cat', Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; })
       .map(function (c) { return [c, c + '（' + fmt(byCat[c]) + '）']; }));
     fillSelect('#status', STATUS_ORDER.filter(function (s) { return (ST.byStatus || {})[s]; })
@@ -167,6 +174,7 @@
   /* ---------- 事件 ---------- */
   $('#q').addEventListener('input', function (e) { state.q = e.target.value.trim(); state.page = 1; render(); });
   $('#venue').addEventListener('change', function (e) { state.venue = e.target.value; state.page = 1; render(); });
+  $('#issuer').addEventListener('change', function (e) { state.issuer = e.target.value; state.page = 1; render(); });
   $('#cat').addEventListener('change', function (e) { state.cat = e.target.value; state.page = 1; render(); });
   $('#status').addEventListener('change', function (e) { state.status = e.target.value; state.page = 1; render(); });
   $('#year').addEventListener('change', function (e) { state.year = e.target.value; state.page = 1; render(); });

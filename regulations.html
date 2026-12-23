@@ -53,6 +53,7 @@ tbody tr:hover{background:#F9FAFB}
 .tag.amended{background:#FFFBEB;color:#B45309;border-color:#FDE68A}
 .tag.abolished{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
 .tag.draft{background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE}
+.tag.published{background:#F0FDFA;color:#0F766E;border-color:#99F6E4}
 .tag.unknown{background:#F3F4F6;color:#4B5563;border-color:#E5E7EB}
 .vtag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;background:#F3F4F6;color:#4B5563;white-space:nowrap}
 .cat{color:#4B5563;white-space:nowrap}
@@ -99,20 +100,6 @@ select{padding:9px 10px;border:1px solid #E5E7EB;border-radius:5px;font-size:13p
 
   <section>
     <div class="sec-head">
-      <h2>最新发布</h2>
-      <div class="sec-note">按发布日期倒序，展示最近 15 条；点击标题打开原文</div>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th style="width:96px">发布日期</th><th style="width:112px">发布机关</th><th style="width:170px">文号</th>
-          <th>法规名称</th><th style="width:120px">类别</th><th style="width:130px">状态</th><th style="width:96px">来源</th></tr></thead>
-        <tbody id="latestBody"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section>
-    <div class="sec-head">
       <h2>法规检索</h2>
       <div class="sec-note" id="listNote">可按名称关键词、发布机关、类别、状态、年份筛选</div>
     </div>
@@ -142,13 +129,13 @@ select{padding:9px 10px;border:1px solid #E5E7EB;border-radius:5px;font-size:13p
     <div class="note-box">
       <b>初始底稿：</b>春晖投行在线《规范性文件一览》（<code>shenchunhui.com</code>），收录 1999 年至今证监会、交易所、股转系统、证券业协会及财政部、最高法等发布的投行相关法规，共 4,600 余条。<br>
       <b>官方补充：</b>每日抓取中国证监会（部门规章、征求意见）、上交所、深交所、北交所、全国股转系统、中国证券业协会官网法规栏目，与底稿按「法规名称 + 发布机关 + 年份」去重合并，补充最新规则与征求意见稿。<br>
-      <b>状态标注：</b><span class="tag effective">现行有效</span> 底稿及官方未标注失效；<span class="tag amended">已修改</span> 底稿标注“已修订/已修改”，或同一发布机关同一名称存在更新年度版本时的旧版本；<span class="tag abolished">已废止</span> 底稿明确标注已废止；<span class="tag draft">征求意见稿已发布</span> 来自各官网“公开征求意见”栏目或标题含“征求意见”。<br>
+      <b>状态标注：</b><span class="tag effective">现行有效</span> 底稿及官方未标注失效；<span class="tag amended">已修改</span> 底稿标注“已修订/已修改”，或同一发布机关同一名称存在更新年度版本时的旧版本；<span class="tag abolished">已废止</span> 底稿明确标注已废止；<span class="tag published">已发布</span> 征求意见稿对应的正式制度已正式发布（按制度名称匹配、且正式文本发布日期晚于征求意见稿）；<span class="tag draft">征求意见稿</span> 来自各官网“公开征求意见”栏目或标题含“征求意见”，尚未见正式发布。标注“已发布”的条目备注中注明正式制度的发布日期。<br>
       <b>口径提示：</b>状态标注依据底稿标注与版本比对，仅供检索参考，具体效力以发布机关现行有效文本为准；部分法规同时被多家交易所转发，按发布机关分别列示；文号缺失时沿用原文。
     </div>
   </section>
 </div>
 <script src="./vendor/echarts.min.js"></script>
-<script src="./regulations-data.js?v=20261223100336"></script>
+<script src="./regulations-data.js?v=20261223b"></script>
 <script src="./regulations.js"></script>
 </body>
 </html>

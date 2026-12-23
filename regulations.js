@@ -9,9 +9,9 @@
   const VENUE_ORDER = ['csrc', 'sse', 'szse', 'bse', 'neeq', 'sac', 'sch'];
   const STATUS = {
     effective: '现行有效', amended: '已修改', abolished: '已废止',
-    draft: '征求意见稿已发布', unknown: '状态待核实',
+    published: '已发布', draft: '征求意见稿', unknown: '状态待核实',
   };
-  const STATUS_ORDER = ['effective', 'amended', 'draft', 'abolished', 'unknown'];
+  const STATUS_ORDER = ['effective', 'amended', 'published', 'draft', 'abolished', 'unknown'];
   const PAGE = 50;
 
   const ITEMS = (RAW.items || []).map(function (r) {
@@ -43,7 +43,8 @@
       ['ok', '现行有效', by.effective || 0, '未标注失效'],
       ['mod', '已修改', by.amended || 0, '含旧版被替换'],
       ['abo', '已废止', by.abolished || 0, '底稿明确标注'],
-      ['drf', '征求意见稿已发布', by.draft || 0, '各官网征求意见栏目'],
+      ['drf', '征求意见稿', (by.draft || 0) + (by.published || 0),
+        '其中正式制度已发布 ' + fmt(by.published || 0) + ' 条'],
     ];
     $('#kpis').innerHTML = cards.map(function (c) {
       return '<div class="kpi ' + c[0] + '"><div class="k-label">' + c[1] + '</div>' +
@@ -103,11 +104,6 @@
       '<td class="cat">' + esc(x.cat || '—') + '</td>' +
       '<td><span class="tag ' + statusClass(x.status) + '">' + statusLabel(x.status) + '</span></td>' +
       '<td><span class="vtag">' + venueLabel(x.venue) + '</span></td></tr>';
-  }
-
-  function renderLatest() {
-    const list = ITEMS.slice(0, 15);
-    $('#latestBody').innerHTML = list.map(rowHtml).join('');
   }
 
   function filterItems() {
@@ -174,7 +170,6 @@
 
   kpi();
   drawCharts();
-  renderLatest();
   initFilters();
   render();
   window.addEventListener('resize', function () {

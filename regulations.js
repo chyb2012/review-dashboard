@@ -75,11 +75,14 @@
       }],
     }, true);
 
-    const byVenue = ST.byVenue || {};
-    const pie = VENUE_ORDER.filter(function (v) { return byVenue[v]; }).map(function (v) {
-      return { name: venueLabel(v), value: byVenue[v] };
-    });
-    const colors = ['#9A1831', '#2563EB', '#0891B2', '#7C3AED', '#D97706', '#059669', '#6B7280'];
+    const byIssuer = ST.byIssuer || {};
+    const issuerList = Object.keys(byIssuer).sort(function (a, b) { return byIssuer[b] - byIssuer[a]; });
+    const top = issuerList.slice(0, 8);
+    const rest = issuerList.slice(8).reduce(function (s, k) { return s + byIssuer[k]; }, 0);
+    const pie = top.map(function (name) { return { name: name, value: byIssuer[name] }; });
+    if (rest > 0) pie.push({ name: '其他机关', value: rest });
+    const colors = ['#9A1831', '#2563EB', '#0891B2', '#7C3AED', '#D97706', '#059669', '#6B7280',
+      '#B91C1C', '#4B5563'];
     pie.forEach(function (p, i) { p.itemStyle = { color: colors[i % colors.length] }; });
     chart('venueChart').setOption({
       tooltip: { trigger: 'item', formatter: '{b}<br>{c} 条（{d}%）' },

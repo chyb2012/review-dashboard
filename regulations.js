@@ -3,10 +3,10 @@
   const RAW = (window.__REG_DATA__ || { items: [], stats: {} });
   const ST = RAW.stats || {};
   const VENUES = {
-    csrc: '中国证监会', sse: '上交所', szse: '深交所', bse: '北交所',
+    csrc: '中国证监会', gov: '中国政府网', sse: '上交所', szse: '深交所', bse: '北交所',
     neeq: '全国股转', sac: '证券业协会', sch: '春晖投行在线',
   };
-  const VENUE_ORDER = ['csrc', 'sse', 'szse', 'bse', 'neeq', 'sac', 'sch'];
+  const VENUE_ORDER = ['csrc', 'gov', 'sse', 'szse', 'bse', 'neeq', 'sac', 'sch'];
   const STATUS = {
     effective: '现行有效', amended: '已修改', abolished: '已废止',
     published: '已发布', draft: '征求意见稿', unknown: '状态待核实',
@@ -94,7 +94,9 @@
 
   /* ---------- 表格 ---------- */
   function rowHtml(x) {
-    const note = x.note ? '<span class="note">备注：' + esc(x.note) + '</span>' : '';
+    const flag = (x.note === '827新政' || x.note === '国九条');
+    const note = flag ? '<span class="flag">' + esc(x.note) + '</span>'
+      : (x.note ? '<span class="note">备注：' + esc(x.note) + '</span>' : '');
     const link = x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.title) + '</a>'
       : esc(x.title);
     return '<tr><td class="num">' + esc(x.date || '—') + '</td>' +
@@ -114,7 +116,7 @@
       if (state.status && x.status !== state.status) return false;
       if (state.year && (x.date || '').slice(0, 4) !== state.year) return false;
       if (q) {
-        const hay = (x.title + ' ' + x.docNo + ' ' + x.issuer).toLowerCase();
+        const hay = (x.title + ' ' + x.docNo + ' ' + x.issuer + ' ' + (x.note || '')).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
       return true;

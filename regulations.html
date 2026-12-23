@@ -48,6 +48,7 @@ tbody tr:hover{background:#F9FAFB}
 .t-title a{color:#111827;text-decoration:none}
 .t-title a:hover{color:#9A1831;text-decoration:underline}
 .t-title .note{display:block;color:#9CA3AF;font-size:11px;margin-top:1px}
+.flag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:4px;background:#9A1831;color:#fff;font-size:11px;font-weight:700;vertical-align:middle;white-space:nowrap}
 .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap;border:1px solid transparent}
 .tag.effective{background:#ECFDF5;color:#047857;border-color:#A7F3D0}
 .tag.amended{background:#FFFBEB;color:#B45309;border-color:#FDE68A}
@@ -128,14 +129,14 @@ select{padding:9px 10px;border:1px solid #E5E7EB;border-radius:5px;font-size:13p
     <div class="sec-head"><h2>统计口径</h2></div>
     <div class="note-box">
       <b>初始底稿：</b>春晖投行在线《规范性文件一览》（<code>shenchunhui.com</code>），收录 1999 年至今证监会、交易所、股转系统、证券业协会及财政部、最高法等发布的投行相关法规，共 4,600 余条。<br>
-      <b>官方补充：</b>每日抓取中国证监会（部门规章、征求意见）、上交所、深交所、北交所、全国股转系统、中国证券业协会官网法规栏目，与底稿按「法规名称 + 发布机关 + 年份」去重合并，补充最新规则与征求意见稿。<br>
+      <b>官方补充：</b>每日抓取中国证监会（部门规章、征求意见）、上交所、深交所、北交所、全国股转系统、中国证券业协会官网法规栏目，与底稿按「法规名称 + 发布机关 + 年份」去重合并，补充最新规则与征求意见稿；另手工收录证监会官网、中国政府网发布的重点政策文件，并以红色标签标注 <span class="flag">827新政</span>、<span class="flag">国九条</span>。<br>
       <b>状态标注：</b><span class="tag effective">现行有效</span> 底稿及官方未标注失效；<span class="tag amended">已修改</span> 底稿标注“已修订/已修改”，或同一发布机关同一名称存在更新年度版本时的旧版本；<span class="tag abolished">已废止</span> 底稿明确标注已废止；<span class="tag published">已发布</span> 征求意见稿对应的正式制度已正式发布（按制度名称匹配、且正式文本发布日期晚于征求意见稿）；<span class="tag draft">征求意见稿</span> 来自各官网“公开征求意见”栏目或标题含“征求意见”，尚未见正式发布。标注“已发布”的条目备注中注明正式制度的发布日期。<br>
       <b>口径提示：</b>状态标注依据底稿标注与版本比对，仅供检索参考，具体效力以发布机关现行有效文本为准；部分法规同时被多家交易所转发，按发布机关分别列示；文号缺失时沿用原文。
     </div>
   </section>
 </div>
 <script src="./vendor/echarts.min.js"></script>
-<script src="./regulations-data.js?v=20261223b"></script>
+<script src="./regulations-data.js?v=20261223c"></script>
 <script src="./regulations.js"></script>
 </body>
 </html>

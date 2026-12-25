@@ -50,6 +50,7 @@ tr.matter.open{background:#FDF2F4}
 .tag.MA{background:#F5F3FF;color:#6D28D9;border-color:#DDD6FE}
 .tag.CONTROL{background:#FFFBEB;color:#B45309;border-color:#FDE68A}
 .tag.PENALTY{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+.tag.INQUIRY{background:#ECFEFF;color:#0E7490;border-color:#A5F3FC}
 .stage{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap;background:#F3F4F6;color:#4B5563}
 .stage.done{background:#ECFDF5;color:#047857}
 .stage.live{background:#EFF6FF;color:#1D4ED8}
@@ -87,7 +88,7 @@ tr.acts>td{background:#FAFAFB;padding:0 10px 12px 10px;border-bottom:1px solid #
     <div>
       <div class="eyebrow">CNINFO · CAPITAL MARKETS EVENTS</div>
       <h1>上市公司资本运作与处罚</h1>
-      <p class="sub">按「公司 × 事项」聚合巨潮资讯网公告：再融资、并购重组、控制权收购与处罚监管的发起时间、最新进展与逐条公告时间线</p>
+      <p class="sub">按「公司 × 事项」聚合巨潮资讯网公告：再融资、并购重组、控制权收购、处罚监管与日常监管问询的发起时间、最新进展与逐条公告时间线</p>
     </div>
     <div class="stamp" id="stamp">—</div>
   </div>
@@ -110,6 +111,7 @@ tr.acts>td{background:#FAFAFB;padding:0 10px 12px 10px;border-bottom:1px solid #
         <option value="MA">并购重组</option>
         <option value="CONTROL">控制权收购</option>
         <option value="PENALTY">处罚与监管</option>
+        <option value="INQUIRY">监管问询</option>
       </select>
       <select id="stage"><option value="">全部阶段</option></select>
       <select id="board">
@@ -151,16 +153,17 @@ tr.acts>td{background:#FAFAFB;padding:0 10px 12px 10px;border-bottom:1px solid #
     <div class="note">
       <b>数据来源：</b>巨潮资讯网公告检索（<code>hisAnnouncement/query</code>），按公告标题关键词检索后归类，原文链接指向 <code>static.cninfo.com.cn</code> 公告 PDF。<br>
       <b>覆盖范围：</b>沪深北 A 股上市公司（剔除 B 股、新三板挂牌、基金与债券公告），时间区间 2023-01-01 至今，每日增量更新。<br>
-      <b>事项聚合：</b>同一家公司同一类别的公告按时间排序，相邻公告间隔不超过 240 天的归为同一事项；超过则视为新发起的独立事项。因此一家公司可以有多次定增、多次重组，分别成行。<br>
-      <b>阶段判定：</b>按该事项最新一条公告的标题关键词推断，如"预案/筹划"为筹划期，"受理"为已受理，"审核通过"为已过会，"同意注册"为已注册，"发行结果/上市公告书"为已发行，"终止/撤回"为终止；仅供参考，具体以公告原文为准。<br>
+      <b>事项聚合：</b>同一家公司同一类别的公告按时间排序，相邻公告间隔不超过 240 天的归为同一事项；监管问询类间隔阈值为 90 天，超过则视为新的独立事项。因此一家公司可以有多次定增、多次重组、多次问询，分别成行。<br>
+      <b>阶段判定：</b>按该事项最新一条公告的标题关键词推断，如"预案/筹划"为筹划期，"受理"为已受理，"审核通过"为已过会，"同意注册"为已注册，"发行结果/上市公告书"为已发行，"终止/撤回"为终止；监管问询类按是否已披露回复分为"待回复""已回复"；仅供参考，具体以公告原文为准。<br>
       <b>公告收录：</b>标题命中关键词的全部公告均计入事项时间线，包括保荐书、法律意见书、审计报告、评级报告等中介机构文件，以及审核问询函回复、股东大会通知等流程性公告；普通公司债券、债务融资工具等非股权融资公告不计入。<br>
+      <b>监管问询：</b>检索关键词包括"监管工作函""监管问询函""年报问询函""半年报问询函""关注函""询证函""监管函件""二次问询函""三次问询函"等，收录标题命中且非发行审核类的问询函及公司回复公告；首次公开发行、再融资、并购重组的审核问询函仍归入对应事项，不计入本类。<br>
       <b>时间线展示：</b>单个事项公告超过 18 条的，时间线保留最早 6 条与最近 12 条，其余计入"公告数"统计。<br>
-      <b>口径提示：</b>本看板反映公告披露口径的事项进展，不等于交易规模或监管处罚结果；可转债类包含转股价格调整、付息、回售等存续期公告；"监管函"检索结果多为信息披露监管问询函，不计入处罚与监管；部分公告主体为控股股东、实际控制人或子公司，标题已如实保留。
+      <b>口径提示：</b>本看板反映公告披露口径的事项进展，不等于交易规模或监管处罚结果；可转债类包含转股价格调整、付息、回售等存续期公告；部分公告主体为控股股东、实际控制人或子公司，标题已如实保留。
     </div>
   </section>
 </div>
 <script src="./vendor/echarts.min.js"></script>
-<script src="./capital-data.js?v=20261225094142"></script>
+<script src="./capital-data.js?v=20261225a"></script>
 <script src="./capital.js"></script>
 </body>
 </html>

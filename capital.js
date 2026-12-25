@@ -2,9 +2,9 @@
 (function () {
   const RAW = (window.__CAP_DATA__ || { matters: [], stats: {} });
   const ST = RAW.stats || {};
-  const CATS = { REFINANCE: '再融资', MA: '并购重组', CONTROL: '控制权收购', PENALTY: '处罚与监管' };
-  const CAT_ORDER = ['REFINANCE', 'MA', 'CONTROL', 'PENALTY'];
-  const COLORS = { REFINANCE: '#2563EB', MA: '#7C3AED', CONTROL: '#D97706', PENALTY: '#B91C1C' };
+  const CATS = { REFINANCE: '再融资', MA: '并购重组', CONTROL: '控制权收购', PENALTY: '处罚与监管', INQUIRY: '监管问询' };
+  const CAT_ORDER = ['REFINANCE', 'MA', 'CONTROL', 'PENALTY', 'INQUIRY'];
+  const COLORS = { REFINANCE: '#2563EB', MA: '#7C3AED', CONTROL: '#D97706', PENALTY: '#B91C1C', INQUIRY: '#0891B2' };
   const BOARDS = ['沪市主板', '科创板', '深市主板', '创业板', '北交所'];
   const PAGE = 50;
   const PDF = 'https://static.cninfo.com.cn/';
@@ -35,9 +35,9 @@
   }
   function stageClass(s) {
     if (/终止/.test(s)) return 'bad';
-    if (/已完成|已发行|已注册|已上市/.test(s)) return 'done';
-    if (/已过会|已回复|已问询|已受理/.test(s)) return 'live';
-    if (/事先告知|立案/.test(s)) return 'warn';
+    if (/已完成|已发行|已注册|已上市|已回复/.test(s)) return 'done';
+    if (/已过会|已问询|已受理/.test(s)) return 'live';
+    if (/事先告知|立案|待回复/.test(s)) return 'warn';
     if (/筹划|进行中/.test(s)) return 'plan';
     return '';
   }

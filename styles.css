@@ -224,6 +224,11 @@ td.nm{font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;whi
 .table-wrap{max-height:56vh;overflow:auto;border:1px solid #EEF0F3;border-radius:10px;background:#fff}
 .data-table{width:100%;border-collapse:collapse;font-size:12px}
 .data-table thead th{position:sticky;top:0;z-index:2;background:#F8F9FB;color:#6B7280;font-weight:600;font-size:10.5px;padding:9px 11px;border-bottom:1px solid #E8EBEF;text-align:left;white-space:nowrap}
+#projectTable thead th.sortable{cursor:pointer;user-select:none}
+#projectTable thead th.sortable:hover{color:#111827;background:#F1F3F6}
+#projectTable thead th.sortable::after{content:' ⇅';font-size:10px;color:#C0C4CC}
+#projectTable thead th.sortable[data-dir="asc"]::after{content:' ▲';font-size:9px;color:#9A1831}
+#projectTable thead th.sortable[data-dir="desc"]::after{content:' ▼';font-size:9px;color:#9A1831}
 .data-table th.num{text-align:right}
 .data-table td{padding:8px 11px;border-bottom:1px solid #F3F4F6;color:#374151;vertical-align:top}
 .data-table tbody tr:last-child td{border-bottom:0}

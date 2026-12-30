@@ -37,8 +37,25 @@
   const state = { gran: 'month', range: '1y', markets: [], types: [], sponsor: '', flow: 'all' };
   const tbl = {
     frm: '', to: '', q: '', markets: [], boards: [], types: [], stages: [], region: [],
-    sponsor: '', page: 1, pageSize: 20, total: 0,
+    sponsor: '', page: 1, pageSize: 20, total: 0, sort: '-update_date',
   };
+  const SORT_COLS = {
+    name: ['发行人', 'asc'], board: ['市场 / 板块', 'asc'], region: ['注册地', 'asc'],
+    ref_type: ['类型', 'asc'], fund: ['募资', 'desc'], pe_ratio: ['发行PE', 'desc'],
+    stage: ['审核阶段', 'asc'], sponsor: ['保荐机构', 'asc'],
+    accept_date: ['受理日期', 'desc'], inquiry_date: ['问询日期', 'desc'],
+    reply_date: ['回复日期', 'desc'], meeting_date: ['上市委会议', 'desc'],
+    submit_date: ['提交注册', 'desc'], register_date: ['注册日期', 'desc'],
+    update_date: ['更新日期', 'desc'],
+  };
+  function syncSortHead() {
+    const cur = tbl.sort || '-update_date';
+    const key = cur.replace(/^-/, '');
+    const dir = cur.startsWith('-') ? 'desc' : 'asc';
+    document.querySelectorAll('#projectTable thead th[data-key]').forEach((th) => {
+      if (th.dataset.key === key) th.dataset.dir = dir; else delete th.dataset.dir;
+    });
+  }
   const charts = {};
   const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const num = (v) => (v == null ? 0 : Number(v)).toLocaleString('zh-CN');
@@ -55,7 +72,7 @@
     'IPO 过会与注册效率': '仅 IPO；受理→过会、过会→注册为自然日，未扣除中止期间；使用独立统计区间，不随顶部筛选变化。',
     '新股发行动态': '区间内启动发行的 IPO；募资为招股说明书预计募集资金，不是实际募资额。',
     '行政处罚与监管措施': '证监会及派出机构、沪深北交易所、股转系统公开的行政处罚、监管措施与纪律处分。',
-    '项目明细': '全类型项目，按更新日期倒序；空白日期表示尚未披露；发行PE为发行后市盈率，来源东方财富 F10；点击行查看详情与证据链。',
+    '项目明细': '全类型项目，默认按更新日期倒序，点击表头可切换排序字段与升降序；空白日期表示尚未披露；发行PE为发行后市盈率，来源东方财富 F10；点击行查看详情与证据链。',
     '问询与回复': '区间内收到问询的项目；回复天数=回复日期-问询日期（自然日）；平均轮次仅基于有轮次数据的项目，不代表全部。',
   };
 
@@ -231,7 +248,7 @@
     return {
       frm: tbl.frm, to: tbl.to, markets: tbl.markets.join(','), types: tbl.types.join(','),
       board: tbl.boards.join(','), stage: tbl.stages.join(','), sponsor: tbl.sponsor, q: tbl.q,
-      region: tbl.region.join(','),
+      region: tbl.region.join(','), sort: tbl.sort,
     };
   }
 
@@ -744,7 +761,7 @@
   async function loadTable() {
     const seq = ++tableSeq;
     try {
-      const d = await api('/api/projects', { ...tblParams(), page: tbl.page, pageSize: tbl.pageSize, sort: '-update_date' });
+      const d = await api('/api/projects', { ...tblParams(), page: tbl.page, pageSize: tbl.pageSize });
       if (seq !== tableSeq) return;
       const rows = d.items;
       $('#projectTable tbody').innerHTML = rows.length ? rows.map((p) => `
@@ -765,7 +782,10 @@
           <td class="n">${esc(p.register_date || '—')}</td>
           <td class="n">${esc(p.update_date || '—')}</td>
         </tr>`).join('') : `<tr><td colspan="15" class="empty">当前条件下没有项目</td></tr>`;
-      $('#tableMeta').textContent = `共 ${num(d.total)} 项 · 按更新日期倒序`;
+      const sk = (tbl.sort || '-update_date').replace(/^-/, '');
+      const scol = SORT_COLS[sk] || SORT_COLS.update_date;
+      $('#tableMeta').textContent = `共 ${num(d.total)} 项 · 按${scol[0]}${(tbl.sort || '').startsWith('-') ? '倒' : '正'}序`;
+      syncSortHead();
       const pages = Math.max(1, Math.ceil(d.total / tbl.pageSize));
       $('#pageInfo').textContent = `第 ${d.page} / ${pages} 页`;
       $('#prevPage').disabled = d.page <= 1;
@@ -1326,6 +1346,18 @@
       if (node) openBoardModal(node.dataset.basis, node.dataset.board);
     });
     $('#projectTable').addEventListener('click', (e) => {
+      const th = e.target.closest('thead th[data-key]');
+      if (th) {
+        const key = th.dataset.key;
+        const cur = tbl.sort || '-update_date';
+        const curKey = cur.replace(/^-/, '');
+        const first = (SORT_COLS[key] || [key, 'asc'])[1];
+        tbl.sort = curKey === key
+          ? (cur.startsWith('-') ? key : `-${key}`)
+          : (first === 'desc' ? `-${key}` : key);
+        tblReload();
+        return;
+      }
       const tr = e.target.closest('tr[data-id]'); if (tr) openDetail(tr.dataset.id).catch((x) => toast(x.message));
     });
     $('#profileClose').addEventListener('click', () => { $('#profileModal').classList.remove('on'); if (!$('#drawer').classList.contains('open')) $('#overlay').classList.remove('on'); });

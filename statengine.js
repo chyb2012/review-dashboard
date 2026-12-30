@@ -532,12 +532,38 @@
     }
     const sort = p.sort || '-update_date';
     const field = sort.replace(/^-/, '');
-    if (['accept_date', 'pass_date', 'register_date', 'update_date', 'name'].includes(field)) {
-      const dir = sort.startsWith('-') ? -1 : 1;
+    const dir = sort.startsWith('-') ? -1 : 1;
+    const num = (v) => (v == null || v === '' ? null : Number(v));
+    const SORT_GET = {
+      name: (x) => x.name || x.short_name || '',
+      board: (x) => `${x.board || ''} ${x.market || ''}`,
+      region: (x) => x.region || '',
+      ref_type: (x) => x.ref_type || TYPE_LABELS[x.type] || x.type || '',
+      fund: (x) => (Number(x.fund) > 0 ? Number(x.fund) : null),
+      pe_ratio: (x) => num(x.pe_ratio),
+      stage: (x) => x.stage || '',
+      sponsor: (x) => x.sponsor_short || x.sponsor || '',
+      accept_date: (x) => x.accept_date || '',
+      inquiry_date: (x) => x.inquiry_date || '',
+      reply_date: (x) => x.reply_date || '',
+      meeting_date: (x) => x.meeting_date || '',
+      submit_date: (x) => x.submit_date || '',
+      register_date: (x) => x.register_date || '',
+      update_date: (x) => x.update_date || '',
+    };
+    const get = SORT_GET[field];
+    if (get) {
+      const empty = (v) => v == null || v === '' || (typeof v === 'number' && !Number.isFinite(v));
+      const textKeys = ['name', 'board', 'region', 'ref_type', 'stage', 'sponsor'];
       rows = rows.slice().sort((a, b) => {
-        const av = a[field] || '0000-00-00';
-        const bv = b[field] || '0000-00-00';
-        return av === bv ? 0 : (av > bv ? 1 : -1) * dir;
+        const av = get(a);
+        const bv = get(b);
+        if (empty(av) || empty(bv)) return empty(av) === empty(bv) ? 0 : (empty(av) ? 1 : -1);
+        let c;
+        if (field === 'fund' || field === 'pe_ratio') c = av - bv;
+        else if (textKeys.includes(field)) c = String(av).localeCompare(String(bv), 'zh');
+        else c = av > bv ? 1 : (av < bv ? -1 : 0);
+        return c * dir;
       });
     }
     return rows;
